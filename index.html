@@ -1384,15 +1384,12 @@ function renderData() {
     const empty = document.getElementById(emptyId);
     const approverDepartments = [currentUser.department, currentUser.divisiDetail]
       .map(v => String(v || '').trim()).filter(v => v && v !== '-');
-    const rolePendingStatus = {
-      SV: 'Menunggu SV', CSV: 'Menunggu CSV', MGA: 'Menunggu MGA', Admin: 'Menunggu HRD'
-    }[currentUser.role];
-
     const list = leaveRequests.filter(r => {
       const finalStatus = String(r.statusAkhir || '').trim().toLowerCase();
       if (['disetujui', 'ditolak', 'dibatalkan'].includes(finalStatus)) return false;
 
-      // HRD memproses lintas bagian; SV/CSV/MGA hanya melihat bagian yang cocok.
+      // SV, CSV, dan MGA melihat pengajuan sejak awal secara paralel.
+      // HRD juga dapat melihat semua pengajuan, tetapi menjadi pemberi keputusan akhir.
       if (currentUser.role !== 'Admin') {
         const requestDepartments = [r.department, r.divisiDetail]
           .map(v => String(v || '').trim()).filter(v => v && v !== '-');
@@ -1401,13 +1398,6 @@ function renderData() {
         );
         if (!departmentOK) return false;
       }
-
-      // Tampilkan hanya pengajuan yang memang sedang menunggu giliran role ini.
-      // Status legacy "Menunggu" tetap ditoleransi agar data lama tidak hilang.
-      const currentStatus = String(r.statusAkhir || '').trim().toLowerCase();
-      const waitingThisRole = currentStatus === String(rolePendingStatus || '').toLowerCase();
-      const legacyWaiting = currentStatus === 'menunggu' || currentStatus === '';
-      if (!waitingThisRole && !legacyWaiting) return false;
 
       if (!searchVal) return true;
       return [r.ticketId, r.fullName, r.department, r.divisiDetail, r.leaveType, r.startDate, r.endDate]
@@ -1503,11 +1493,11 @@ window.submitLeaveRequest = async function() {
     divisiDetail: currentUser.divisiDetail || currentUser.department,
     position: currentUser.position,
     leaveType, startDate, endDate, durationDays, timeRange, reason,
-    statusSV: 'Menunggu', catatanSV: '',
-    statusCSV: '-', catatanCSV: '',
-    statusMGA: '-', catatanMGA: '',
-    statusHRD: '-', catatanHRD: '',
-    statusAkhir: stageToPendingStatus(getAvailableStagesForDepartment(currentUser.department)[0]),
+    statusSV: getAvailableStagesForDepartment(currentUser.department).includes('SV') ? 'Menunggu' : '-', catatanSV: '',
+    statusCSV: getAvailableStagesForDepartment(currentUser.department).includes('CSV') ? 'Menunggu' : '-', catatanCSV: '',
+    statusMGA: getAvailableStagesForDepartment(currentUser.department).includes('MGA') ? 'Menunggu' : '-', catatanMGA: '',
+    statusHRD: 'Menunggu HRD', catatanHRD: '',
+    statusAkhir: 'Menunggu Persetujuan',
     createdAt: new Date().toISOString()
   };
 
@@ -1844,6 +1834,27 @@ function renderHrdLeaveBalances() {
   safeRenderIcons();
 }
 
+// ==================== APPROVAL PARALEL ====================
+function getRequiredApproverRoles(deptName) {
+  return getAvailableStagesForDepartment(deptName).filter(role => ['SV', 'CSV', 'MGA'].includes(role));
+}
+
+function isRoleApprovalComplete(record, role) {
+  const field = { SV: 'statusSV', CSV: 'statusCSV', MGA: 'statusMGA' }[role];
+  const value = String(record?.[field] || '').trim().toLowerCase();
+  return value.includes('disetujui') || value === 'acc';
+}
+
+function canHRDFinalize(record) {
+  return getRequiredApproverRoles(record.department).every(role => isRoleApprovalComplete(record, role));
+}
+
+function isRoleAlreadyProcessed(record, role) {
+  const field = { SV: 'statusSV', CSV: 'statusCSV', MGA: 'statusMGA' }[role];
+  const value = String(record?.[field] || '').trim().toLowerCase();
+  return value.includes('disetujui') || value.includes('ditolak') || value === 'acc';
+}
+
 // ==================== DETAIL & APPROVAL ====================
 window.openDetailModal = async function(docId) {
   let r = leaveRequests.find(x => x.ticketId === docId);
@@ -1876,26 +1887,32 @@ window.openDetailModal = async function(docId) {
 
   let actionsHtml = '';
   const stLower = String(r.statusAkhir || '').trim().toLowerCase();
-  const canAct = stLower !== 'disetujui' && stLower !== 'ditolak';
-  if (canAct && ['SV', 'CSV', 'MGA'].includes(currentUser.role)) {
+  const isFinal = ['disetujui', 'ditolak', 'dibatalkan'].includes(stLower);
+  if (!isFinal && ['SV', 'CSV', 'MGA'].includes(currentUser.role)) {
     const roleLabel = currentUser.role;
+    if (isRoleAlreadyProcessed(r, roleLabel)) {
+      actionsHtml = `<div class="pt-4 border-t text-sm text-slate-600">Persetujuan ${escapeHtml(roleLabel)} sudah tercatat: <b>${escapeHtml(r[{SV:'statusSV',CSV:'statusCSV',MGA:'statusMGA'}[roleLabel]] || '-')}</b>.</div>`;
+    } else {
+      actionsHtml = `
+        <div class="pt-4 border-t">
+          <label class="text-xs font-bold text-slate-700">Catatan ${escapeHtml(roleLabel)}</label>
+          <textarea id="noteInput" rows="2" class="w-full border border-slate-300 rounded-xl px-3 py-2 mt-1 text-sm focus:outline-none focus:border-[#00856F]" placeholder="Opsional..."></textarea>
+          <div class="flex gap-2 justify-end mt-3">
+            <button onclick="processRequest('${escapeHtml(r.ticketId)}', '${escapeHtml(roleLabel)}', 'Ditolak')" class="px-4 py-2 bg-rose-600 hover:bg-rose-700 text-white rounded-xl text-xs font-semibold">Tolak</button>
+            <button onclick="processRequest('${escapeHtml(r.ticketId)}', '${escapeHtml(roleLabel)}', 'Disetujui')" class="px-4 py-2 bg-emerald-600 hover:bg-emerald-700 text-white rounded-xl text-xs font-semibold">Setujui</button>
+          </div>
+        </div>`;
+    }
+  } else if (!isFinal && currentUser.role === 'Admin') {
+    const readyForHRD = canHRDFinalize(r);
     actionsHtml = `
       <div class="pt-4 border-t">
-        <label class="text-xs font-bold text-slate-700">Catatan ${escapeHtml(roleLabel)}</label>
-        <textarea id="noteInput" rows="2" class="w-full border border-slate-300 rounded-xl px-3 py-2 mt-1 text-sm focus:outline-none focus:border-[#00856F]" placeholder="Opsional..."></textarea>
-        <div class="flex gap-2 justify-end mt-3">
-          <button onclick="processRequest('${escapeHtml(r.ticketId)}', '${escapeHtml(roleLabel)}', 'Ditolak')" class="px-4 py-2 bg-rose-600 hover:bg-rose-700 text-white rounded-xl text-xs font-semibold">Tolak</button>
-          <button onclick="processRequest('${escapeHtml(r.ticketId)}', '${escapeHtml(roleLabel)}', 'Disetujui')" class="px-4 py-2 bg-emerald-600 hover:bg-emerald-700 text-white rounded-xl text-xs font-semibold">Setujui</button>
-        </div>
-      </div>`;
-  } else if (canAct && currentUser.role === 'Admin') {
-    actionsHtml = `
-      <div class="pt-4 border-t">
+        <p class="text-xs mb-2 ${readyForHRD ? 'text-emerald-700' : 'text-amber-700'}">${readyForHRD ? 'Persetujuan atasan sudah lengkap. HRD dapat memberikan keputusan akhir.' : 'HRD dapat melihat pengajuan ini. Keputusan akhir aktif setelah semua atasan yang berlaku menyetujui.'}</p>
         <label class="text-xs font-bold text-slate-700">Catatan HRD</label>
         <textarea id="noteInput" rows="2" class="w-full border border-slate-300 rounded-xl px-3 py-2 mt-1 text-sm focus:outline-none focus:border-[#00856F]" placeholder="Opsional..."></textarea>
         <div class="flex gap-2 justify-end mt-3">
           <button onclick="processRequest('${escapeHtml(r.ticketId)}', 'HRD', 'Ditolak')" class="px-4 py-2 bg-rose-600 hover:bg-rose-700 text-white rounded-xl text-xs font-semibold">Tolak</button>
-          <button onclick="processRequest('${escapeHtml(r.ticketId)}', 'HRD', 'Disetujui')" class="px-4 py-2 bg-emerald-600 hover:bg-emerald-700 text-white rounded-xl text-xs font-semibold">Setujui</button>
+          <button ${readyForHRD ? '' : 'disabled'} onclick="processRequest('${escapeHtml(r.ticketId)}', 'HRD', 'Disetujui')" class="px-4 py-2 ${readyForHRD ? 'bg-emerald-600 hover:bg-emerald-700' : 'bg-slate-300 cursor-not-allowed'} text-white rounded-xl text-xs font-semibold">Setujui Akhir</button>
         </div>
       </div>`;
   }
@@ -1939,45 +1956,52 @@ window.processRequest = async function(ticketId, level, status) {
   const r = leaveRequests.find(x => x.ticketId === ticketId);
   if (!r) return;
   const expectedRole = level === 'HRD' ? 'Admin' : level;
-  const expectedStatus = { SV: 'Menunggu SV', CSV: 'Menunggu CSV', MGA: 'Menunggu MGA', Admin: 'Menunggu HRD' }[expectedRole];
-  if (currentUser && currentUser.role !== 'Admin' && currentUser.role !== expectedRole) {
-    showToast('Akun Anda tidak berwenang memproses tahap ini.', 'error');
+  if (!currentUser || (level === 'HRD' ? currentUser.role !== 'Admin' : currentUser.role !== expectedRole)) {
+    showToast('Akun Anda tidak berwenang memproses persetujuan ini.', 'error');
     return;
   }
-  if (String(r.statusAkhir || '').trim().toLowerCase() !== String(expectedStatus || '').toLowerCase() && String(r.statusAkhir || '').trim().toLowerCase() !== 'menunggu') {
-    showToast('Pengajuan ini sudah berpindah tahap atau telah diproses.', 'error');
+  const finalStatus = String(r.statusAkhir || '').trim().toLowerCase();
+  if (['disetujui', 'ditolak', 'dibatalkan'].includes(finalStatus)) {
+    showToast('Pengajuan ini sudah memiliki keputusan akhir.', 'error');
     await syncAllData(false);
     return;
   }
+  if (['SV', 'CSV', 'MGA'].includes(level)) {
+    if (!getRequiredApproverRoles(r.department).includes(level)) {
+      showToast('Role Anda tidak termasuk daftar persetujuan untuk bagian ini.', 'error');
+      return;
+    }
+    if (isRoleAlreadyProcessed(r, level)) {
+      showToast(`Persetujuan ${level} sudah pernah diproses.`, 'error');
+      return;
+    }
+  }
+  if (level === 'HRD' && status === 'Disetujui' && !canHRDFinalize(r)) {
+    showToast('Persetujuan SV/CSV/MGA yang berlaku belum lengkap.', 'error');
+    return;
+  }
+
   const noteEl = document.getElementById('noteInput');
   const note = noteEl ? noteEl.value.trim() : '';
-
   if (status === 'Ditolak') {
     r.statusAkhir = 'Ditolak';
     if (level === 'SV') { r.statusSV = 'Ditolak'; r.catatanSV = note; }
-    if (level === 'MGA') { r.statusMGA = 'Ditolak'; r.catatanMGA = note; }
     if (level === 'CSV') { r.statusCSV = 'Ditolak'; r.catatanCSV = note; }
+    if (level === 'MGA') { r.statusMGA = 'Ditolak'; r.catatanMGA = note; }
     if (level === 'HRD') { r.statusHRD = 'Ditolak'; r.catatanHRD = note; }
   } else {
     if (level === 'SV') { r.statusSV = 'Disetujui'; r.catatanSV = note; }
     if (level === 'CSV') { r.statusCSV = 'Disetujui'; r.catatanCSV = note; }
     if (level === 'MGA') { r.statusMGA = 'Disetujui'; r.catatanMGA = note; }
     if (level === 'HRD') { r.statusHRD = 'Disetujui'; r.catatanHRD = note; r.statusAkhir = 'Disetujui'; }
-    else {
-      const stages = getAvailableStagesForDepartment(r.department);
-      const currentIndex = stages.indexOf(level);
-      const nextStage = currentIndex >= 0 ? stages[currentIndex + 1] : null;
-      r.statusAkhir = nextStage ? stageToPendingStatus(nextStage) : 'Menunggu HRD';
-    }
+    else { r.statusAkhir = 'Menunggu Persetujuan'; }
   }
 
   r.action = 'updateRequest';
   r.updatedAt = new Date().toISOString();
-
   saveLocalRequestsToStorage(leaveRequests);
   await syncToSpreadsheet(r);
-
-  showToast(`Pengajuan berhasil di-${status}.`, 'success');
+  showToast(level === 'HRD' ? `Keputusan akhir HRD: ${status}.` : `Persetujuan ${level}: ${status}.`, 'success');
   closeDetailModal();
   renderData();
 };
@@ -2151,8 +2175,12 @@ window.saveEditOwnRequest = async function() {
   r.durationDays = durationDays;
   r.timeRange = timeRange;
   r.reason = reason;
-  r.statusSV = 'Menunggu';
-  r.statusAkhir = stageToPendingStatus(getAvailableStagesForDepartment(r.department)[0]);
+  const requiredRoles = getRequiredApproverRoles(r.department);
+  r.statusSV = requiredRoles.includes('SV') ? 'Menunggu' : '-';
+  r.statusCSV = requiredRoles.includes('CSV') ? 'Menunggu' : '-';
+  r.statusMGA = requiredRoles.includes('MGA') ? 'Menunggu' : '-';
+  r.statusHRD = 'Menunggu HRD';
+  r.statusAkhir = 'Menunggu Persetujuan';
   r.action = 'updateRequest';
   r.updatedAt = new Date().toISOString();
   leaveRequests[idx] = r;
