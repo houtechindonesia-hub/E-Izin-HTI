@@ -1,0 +1,16 @@
+{
+  "id": "./",
+  "name": "e-Izin HTI",
+  "short_name": "e-Izin HTI",
+  "description": "Aplikasi pengajuan cuti dan izin karyawan Hou-Tech Indonesia.",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "portrait-primary",
+  "background_color": "#f8fafc",
+  "theme_color": "#00856F",
+  "icons": [
+    { "src": "./icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any" },
+    { "src": "./icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any maskable" }
+  ]
+}
