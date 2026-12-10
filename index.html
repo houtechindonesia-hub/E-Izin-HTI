@@ -62,8 +62,7 @@
         <!-- KOLOM NAMA DENGAN AUTOCOMPLETE -->
         <div class="col-span-2 relative">
           <label class="block text-xs font-bold text-slate-700 mb-1">Nama Lengkap (Sesuai Sheet)</label>
-          <input id="loginName" required autocomplete="username" onfocus="handleNameFocus()" oninput="handleNameInput(this.value)" onkeydown="handleNameKeydown(event)" class="w-full px-3 py-2 rounded-xl border border-slate-300 text-sm focus:outline-none focus:border-[#00856F]" placeholder="Masukkan nama lengkap" />
-          <ul id="nameSuggestions" class="hidden mt-1 max-h-52 overflow-y-auto rounded-xl border border-slate-200 bg-white shadow-lg"></ul>
+          <input id="loginName" required autocomplete="username" class="w-full px-3 py-2 rounded-xl border border-slate-300 text-sm focus:outline-none focus:border-[#00856F]" placeholder="Masukkan nama lengkap" />
           <p id="autocompleteStatus" class="text-[10px] mt-1 text-slate-400">Gunakan akun yang diberikan HRD.</p>
         </div>
 
@@ -545,7 +544,7 @@
     <div class="p-6 space-y-4 text-xs sm:text-sm text-slate-600">
       <div>
         <label for="spreadsheetUrlInput" class="block text-xs font-bold text-slate-700 mb-1.5">Google Apps Script Web App URL</label>
-        <input type="url" id="spreadsheetUrlInput" value="https://script.google.com/macros/s/AKfycby50Le3LRMWZ7RoECRi14-456Vybf6Zws0hFs9aYFyEh_Tz0BmmhoCZknExcI5jZNb8/exec" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 font-mono text-xs text-slate-800 focus:outline-none focus:border-emerald-600" />
+        <input type="url" id="spreadsheetUrlInput" value="https://script.google.com/macros/s/AKfycbzPAyjjLAIQsf3RN9iVhUDmWgzRWlxawYUbYqHY7mBERDDC7OF4H85oAUrA_A4SaldD/exec" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 font-mono text-xs text-slate-800 focus:outline-none focus:border-emerald-600" />
       </div>
       <div id="connTestResult" class="hidden p-3 rounded-xl border text-xs font-mono whitespace-pre-wrap break-all"></div>
       <div class="flex items-center justify-between gap-2 pt-2 flex-wrap">
@@ -645,7 +644,7 @@ const STORAGE_KEY_SHEET_URL = 'hti_eizin_spreadsheet_url_v1';
 const STORAGE_KEY_REQUESTS = 'hti_eizin_requests_v1';
 const STORAGE_KEY_ANNUAL_QUOTA = 'hti_eizin_annual_quota_v1';
 const STORAGE_KEY_CUSTOM_QUOTAS = 'hti_eizin_custom_quotas_v1';
-const DEFAULT_SPREADSHEET_WEBHOOK_URL = 'https://script.google.com/macros/s/AKfycby50Le3LRMWZ7RoECRi14-456Vybf6Zws0hFs9aYFyEh_Tz0BmmhoCZknExcI5jZNb8/exec';
+const DEFAULT_SPREADSHEET_WEBHOOK_URL = 'https://script.google.com/macros/s/AKfycbzPAyjjLAIQsf3RN9iVhUDmWgzRWlxawYUbYqHY7mBERDDC7OF4H85oAUrA_A4SaldD/exec';
 
 let currentUser = null;
 let leaveRequests = [];
@@ -854,7 +853,7 @@ function pickField(obj, keys, fallback = '') {
 function normalizeEmployee(u) {
   return {
     NAMA: String(pickField(u, ['NAMA', 'Nama', 'Nama Lengkap', 'name', 'nama'], '')).trim(),
-    PASSWORD: '',
+    PASSWORD: String(pickField(u, ['PASSWORD', 'Password', 'password', 'pass'], '')).trim(),
     HAK_AKSES: String(pickField(u, ['HAK_AKSES', 'HAK AKSES', 'Hak Akses', 'Role', 'role', 'Akses', 'akses'], 'Karyawan')).trim(),
     BAGIAN: String(pickField(u, ['BAGIAN', 'Bagian', 'Bagian Global', 'DEVISI', 'Devisi', 'DIVISI', 'Divisi', 'Department', 'department'], '-')).trim(),
     DIVISI: String(pickField(u, ['DEVISI', 'Devisi', 'devisi', 'DIVISI', 'Divisi', 'divisi', 'Sub Bagian', 'BAGIAN', 'Bagian'], '-')).trim(),
@@ -969,19 +968,18 @@ window.selectLoginRole = function(role) {
       ? 'role-opt-btn py-2 px-1.5 rounded-lg text-xs font-bold bg-[#00856F] text-white shadow-xs transition-all'
       : 'role-opt-btn py-2 px-1.5 rounded-lg text-xs font-bold text-slate-600 hover:bg-white/70 transition-all';
   });
-  const nameInput = document.getElementById('loginName');
-  if (nameInput && nameInput.value.trim()) handleNameInput(nameInput.value);
 };
 
 // ==================== AUTOCOMPLETE ====================
 async function loadEmployees(force = false) {
+  if (!currentUser || !currentUser.token) return;
   if (!force && (cachedEmployees.length > 0 || isFetchingEmployees)) return;
   if (isFetchingEmployees) return;
   isFetchingEmployees = true;
   updateAutocompleteStatus('Memuat data karyawan...');
   try {
     const apiUrl = getSpreadsheetWebhookUrl();
-    const data = await fetchApiData(`${apiUrl}?action=getEmployees`);
+    const data = await fetchApiData(`${apiUrl}?action=getEmployees&token=${encodeURIComponent(currentUser.token)}`);
     const rawList = Array.isArray(data) ? data : (Array.isArray(data?.data) ? data.data : null);
     if (!Array.isArray(rawList)) throw new Error(data?.error || 'Daftar karyawan tidak dapat dimuat.');
     cachedEmployees = rawList.map(normalizeEmployee).filter(u => u.NAMA);
@@ -1513,10 +1511,7 @@ window.submitLeaveRequest = async function() {
     resetLeaveForm();
     renderData();
   } catch (err) {
-    leaveRequests = leaveRequests.filter(r => r.ticketId !== newRecord.ticketId);
-    saveLocalRequestsToStorage(leaveRequests);
-    showToast('Gagal mengirim data: ' + (err.message || 'Kesalahan server.'), 'error');
-    renderData();
+    showToast('Gagal mengirim data.', 'error');
   } finally {
     submitBtn.disabled = false;
   }
@@ -1524,20 +1519,35 @@ window.submitLeaveRequest = async function() {
 
 // ==================== SYNC ====================
 async function syncToSpreadsheet(record) {
-  if (!currentUser?.token) throw new Error('Sesi login habis. Silakan login kembali.');
+  if (!currentUser?.token) throw new Error('Sesi login tidak tersedia. Silakan login ulang.');
   setSyncStatus('syncing', 'Mengirim...');
   const payload = Object.assign({}, record, {
     token: currentUser.token,
-    action: record.action || 'saveRequest'
+    action: record.action || 'saveRequest',
+    sheetName: 'Data_Izin_HTI',
+    'No Tiket': record.ticketId || '',
+    'Nama Lengkap': record.fullName || currentUser.name || '',
+    'NIK': record.employeeId || currentUser.employeeId || '',
+    'Bagian': record.department || currentUser.department || '',
+    'Divisi': record.divisiDetail || currentUser.divisiDetail || record.department || '',
+    'Jabatan': record.position || currentUser.position || '',
+    'Jenis Izin': record.leaveType || '',
+    'Tgl Mulai': record.startDate || '',
+    'Tgl Selesai': record.endDate || '',
+    'Durasi (Hari)': record.durationDays ?? 0,
+    'Jam': record.timeRange || '-',
+    'Alasan': record.reason || '',
+    'Status': record.statusAkhir || 'Menunggu Persetujuan',
+    'Catatan HRD': record.catatanHRD || '',
+    'Diproses Oleh': `${currentUser.name} (${currentUser.role === 'Admin' ? 'HRD' : currentUser.role})`
   });
   try {
-    // Semua penulisan memakai bridge agar respons sukses/gagal dari Apps Script terbaca.
     const result = await postBridge(payload);
     if (!result || result.ok !== true) throw new Error(result?.error || 'Server tidak mengonfirmasi penyimpanan.');
-    setSyncStatus('ok', 'Tersinkron ke Sheet');
+    setSyncStatus('ok', 'Tersimpan di Sheet');
     return result;
   } catch (err) {
-    setSyncStatus('error', 'Gagal sinkron');
+    setSyncStatus('error', 'Gagal tersimpan');
     throw err;
   }
 }
@@ -1581,10 +1591,7 @@ window.syncAllData = async function(notify = false) {
     }
     try {
       const settingsData = await fetchApiData(`${webhookUrl}?action=getSettings&token=${encodeURIComponent(currentUser?.token || '')}`);
-      if (settingsData && settingsData.ok !== false) {
-        const remoteSettings = settingsData.settings || settingsData;
-        sharedSettings = Object.assign({defaultAnnualQuota:12,customQuotas:{}}, remoteSettings);
-      }
+      if (settingsData && settingsData.ok !== false && settingsData.settings) sharedSettings = Object.assign({defaultAnnualQuota:12,customQuotas:{}}, settingsData.settings);
       renderData();
     } catch (settingsError) { console.warn('Pengaturan cuti belum tersinkron:', settingsError); }
   } catch (err) {
@@ -1601,9 +1608,7 @@ function getCustomQuotas() { return sharedSettings?.customQuotas || {}; }
 function saveCustomQuotas(obj) { sharedSettings.customQuotas = obj || {}; }
 async function saveSettingsToServer() {
   if (!currentUser?.token) throw new Error('Sesi login tidak tersedia.');
-  const response = await postBridge({action:'saveSettings',token:currentUser.token,settings:sharedSettings});
-  if (!response || response.ok !== true) throw new Error(response?.error || 'Pengaturan tidak berhasil disimpan.');
-  return response;
+  return await postBridge({action:'saveSettings',token:currentUser.token,settings:sharedSettings});
 }
 window.saveAnnualLeaveQuota = async function() {
   const input = document.getElementById('annualLeaveQuotaInput');
@@ -1930,8 +1935,9 @@ window.closeDetailModal = function() {
 };
 
 window.processRequest = async function(ticketId, level, status) {
-  const r = leaveRequests.find(x => x.ticketId === ticketId);
-  if (!r) return;
+  const idx = leaveRequests.findIndex(x => x.ticketId === ticketId);
+  if (idx < 0) return;
+  const r = leaveRequests[idx];
   const expectedRole = level === 'HRD' ? 'Admin' : level;
   if (!currentUser || (level === 'HRD' ? currentUser.role !== 'Admin' : currentUser.role !== expectedRole)) {
     showToast('Akun Anda tidak berwenang memproses persetujuan ini.', 'error');
@@ -1958,21 +1964,21 @@ window.processRequest = async function(ticketId, level, status) {
     return;
   }
 
-  const originalRecord = JSON.parse(JSON.stringify(r));
   const noteEl = document.getElementById('noteInput');
   const note = noteEl ? noteEl.value.trim() : '';
-  if (status === 'Ditolak') {
-    r.statusAkhir = 'Ditolak';
-    if (level === 'SV') { r.statusSV = 'Ditolak'; r.catatanSV = note; }
-    if (level === 'CSV') { r.statusCSV = 'Ditolak'; r.catatanCSV = note; }
-    if (level === 'MGA') { r.statusMGA = 'Ditolak'; r.catatanMGA = note; }
-    if (level === 'HRD') { r.statusHRD = 'Ditolak'; r.catatanHRD = note; }
+  const originalRecord = JSON.parse(JSON.stringify(r));
+
+  // SV, CSV, dan MGA hanya mencatat hasil tahap masing-masing.
+  // Status akhir tetap menunggu keputusan HRD, termasuk bila salah satu tahap menolak.
+  if (level === 'SV') { r.statusSV = status; r.catatanSV = note; }
+  if (level === 'CSV') { r.statusCSV = status; r.catatanCSV = note; }
+  if (level === 'MGA') { r.statusMGA = status; r.catatanMGA = note; }
+  if (level === 'HRD') {
+    r.statusHRD = status;
+    r.catatanHRD = note;
+    r.statusAkhir = status;
   } else {
-    if (level === 'SV') { r.statusSV = 'Disetujui'; r.catatanSV = note; }
-    if (level === 'CSV') { r.statusCSV = 'Disetujui'; r.catatanCSV = note; }
-    if (level === 'MGA') { r.statusMGA = 'Disetujui'; r.catatanMGA = note; }
-    if (level === 'HRD') { r.statusHRD = 'Disetujui'; r.catatanHRD = note; r.statusAkhir = 'Disetujui'; }
-    else { r.statusAkhir = 'Menunggu Persetujuan'; }
+    r.statusAkhir = 'Menunggu Persetujuan';
   }
 
   r.action = 'updateRequest';
@@ -1985,8 +1991,9 @@ window.processRequest = async function(ticketId, level, status) {
     await syncAllData(false);
   } catch (err) {
     Object.assign(r, originalRecord);
+    leaveRequests[idx] = r;
     saveLocalRequestsToStorage(leaveRequests);
-    showToast('Persetujuan gagal disimpan: ' + err.message, 'error');
+    showToast('Persetujuan gagal disimpan: ' + (err.message || 'Kesalahan server.'), 'error');
     renderData();
   }
 };
@@ -2154,7 +2161,6 @@ window.saveEditOwnRequest = async function() {
     return;
   }
 
-  const originalRecord = JSON.parse(JSON.stringify(r));
   r.leaveType = leaveType;
   r.startDate = startDate;
   r.endDate = endDate;
@@ -2171,17 +2177,10 @@ window.saveEditOwnRequest = async function() {
   leaveRequests[idx] = r;
 
   saveLocalRequestsToStorage(leaveRequests);
-  try {
-    await syncToSpreadsheet(r);
-    closeEditOwnRequestModal();
-    showToast(`Perubahan tanggal & detail ${ticketId} berhasil disimpan.`, 'success');
-    await syncAllData(false);
-  } catch (err) {
-    Object.assign(r, originalRecord);
-    saveLocalRequestsToStorage(leaveRequests);
-    showToast('Perubahan gagal disimpan: ' + err.message, 'error');
-    renderData();
-  }
+  await syncToSpreadsheet(r);
+  closeEditOwnRequestModal();
+  showToast(`Perubahan tanggal & detail ${ticketId} berhasil disimpan.`, 'success');
+  renderData();
 };
 
 // ==================== CANCEL & DELETE RECORD PENGAJUAN ====================
@@ -2196,23 +2195,15 @@ window.cancelOwnRequest = async function(ticketId) {
   }
   if (!confirm(`Batalkan pengajuan izin/cuti ${ticketId} (${r.leaveType})?`)) return;
 
-  const originalRecord = JSON.parse(JSON.stringify(r));
   r.statusAkhir = 'Dibatalkan';
   r.action = 'cancelRequest';
   r.updatedAt = new Date().toISOString();
   leaveRequests[idx] = r;
 
   saveLocalRequestsToStorage(leaveRequests);
-  try {
-    await syncToSpreadsheet(r);
-    showToast(`Pengajuan ${ticketId} dibatalkan (status Dibatalkan).`, 'info');
-    await syncAllData(false);
-  } catch (err) {
-    Object.assign(r, originalRecord);
-    saveLocalRequestsToStorage(leaveRequests);
-    showToast('Pembatalan gagal: ' + err.message, 'error');
-    renderData();
-  }
+  await syncToSpreadsheet(r);
+  showToast(`Pengajuan ${ticketId} dibatalkan (status Dibatalkan).`, 'info');
+  renderData();
 };
 
 window.deleteOwnRequest = async function(ticketId) {
@@ -2226,18 +2217,36 @@ window.deleteOwnRequest = async function(ticketId) {
   }
   if (!confirm(`Hapus permanen record pengajuan ${ticketId} (${r.leaveType}) karena salah input?`)) return;
 
-  try {
-    setSyncStatus('syncing', 'Menghapus...');
-    await postBridge({action:'deleteRequest', token:currentUser?.token || '', ticketId:r.ticketId});
-    leaveRequests.splice(idx, 1);
-    saveLocalRequestsToStorage(leaveRequests);
-    setSyncStatus('ok', 'Tersinkron');
-    showToast(`Record ${ticketId} berhasil dihapus.`, 'success');
-    renderData();
-  } catch (err) {
-    setSyncStatus('error', 'Gagal menghapus');
-    showToast('Penghapusan gagal: ' + err.message, 'error');
+  leaveRequests.splice(idx, 1);
+  saveLocalRequestsToStorage(leaveRequests);
+
+  const webhookUrl = getSpreadsheetWebhookUrl();
+  if (webhookUrl) {
+    try {
+      setSyncStatus('syncing', 'Menghapus...');
+      await fetch(webhookUrl, {
+        method: 'POST',
+        mode: 'no-cors',
+        headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+        body: JSON.stringify({
+          action: 'deleteRequest',
+          token: currentUser?.token || '',
+          sheetName: 'Data_Izin_HTI',
+          ticketId: r.ticketId,
+          'No Tiket': r.ticketId,
+          fullName: r.fullName,
+          startDate: r.startDate,
+          leaveType: r.leaveType
+        })
+      });
+      setSyncStatus('ok', 'Tersinkron');
+    } catch (_) {
+      setSyncStatus('error', 'Lokal Aktif');
+    }
   }
+
+  showToast(`Record ${ticketId} dihapus.`, 'success');
+  renderData();
 };
 
 // ==================== DOWNLOAD CSV & PDF (HRD) ====================
