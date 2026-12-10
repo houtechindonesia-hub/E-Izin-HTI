@@ -571,6 +571,65 @@
   </div>
 </div>
 
+<div id="editRequestModal" style="display: none;" class="fixed inset-0 z-50 hidden items-center justify-center p-4 bg-slate-900/60 backdrop-blur-sm no-print">
+  <div class="bg-white rounded-2xl max-w-lg w-full max-h-[90vh] overflow-y-auto shadow-2xl border border-slate-200">
+    <div class="px-6 py-4 border-b border-slate-200 flex items-center justify-between sticky top-0 bg-white z-10">
+      <div class="flex items-center gap-2">
+        <i data-lucide="calendar-edit" class="w-5 h-5 text-[#00856F]"></i>
+        <h3 class="font-bold text-base sm:text-lg text-slate-900">Ganti Tanggal / Edit Pengajuan</h3>
+      </div>
+      <button type="button" onclick="closeEditOwnRequestModal()" class="p-2 text-slate-400 hover:text-slate-600 hover:bg-slate-100 rounded-xl transition-colors">
+        <i data-lucide="x" class="w-5 h-5"></i>
+      </button>
+    </div>
+    <form onsubmit="event.preventDefault(); saveEditOwnRequest();" class="p-6 space-y-4 text-sm">
+      <input type="hidden" id="editTicketId" />
+      <div class="p-3 rounded-xl bg-slate-50 border border-slate-200 text-xs text-slate-600">
+        Tiket: <span id="editTicketLabel" class="font-mono font-bold text-slate-800">-</span> • Hanya dapat diubah selama belum disetujui SV.
+      </div>
+      <div>
+        <label class="block text-xs font-bold text-slate-700 mb-1">Jenis Cuti / Izin</label>
+        <select id="editLeaveType" onchange="onEditLeaveTypeChange()" required class="w-full px-3.5 py-2 rounded-xl border border-slate-300 text-sm focus:outline-none focus:border-[#00856F]">
+          <option value="Izin Sakit">Izin Sakit</option>
+          <option value="Cuti Tahunan">Cuti Tahunan</option>
+          <option value="Izin Keperluan Pribadi">Izin Keperluan Pribadi</option>
+          <option value="Izin Datang Terlambat">Izin Datang Terlambat</option>
+          <option value="Izin Pulang Cepat">Izin Pulang Cepat</option>
+          <option value="Dinas Luar">Dinas Luar</option>
+        </select>
+      </div>
+      <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+        <div>
+          <label class="block text-xs font-bold text-slate-700 mb-1">Tanggal Mulai <span class="text-rose-500">*</span></label>
+          <input type="date" id="editStartDate" onchange="recalcEditDuration()" required class="w-full px-3.5 py-2 rounded-xl border border-slate-300 text-sm focus:outline-none focus:border-[#00856F]" />
+        </div>
+        <div>
+          <label class="block text-xs font-bold text-slate-700 mb-1">Tanggal Selesai <span class="text-rose-500">*</span></label>
+          <input type="date" id="editEndDate" onchange="recalcEditDuration()" required class="w-full px-3.5 py-2 rounded-xl border border-slate-300 text-sm focus:outline-none focus:border-[#00856F]" />
+        </div>
+      </div>
+      <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+        <div>
+          <label class="block text-xs font-bold text-slate-700 mb-1">Durasi (Hari)</label>
+          <input id="editDurationDays" readonly class="w-full px-3.5 py-2 rounded-xl border border-slate-200 bg-slate-50 text-sm text-slate-600" />
+        </div>
+        <div id="editTimeWrapper" class="hidden">
+          <label id="editTimeLabel" class="block text-xs font-bold text-slate-700 mb-1">Jam</label>
+          <input type="time" id="editTimeRange" class="w-full px-3.5 py-2 rounded-xl border border-slate-300 text-sm focus:outline-none focus:border-[#00856F]" />
+        </div>
+      </div>
+      <div>
+        <label class="block text-xs font-bold text-slate-700 mb-1">Alasan / Keterangan <span class="text-rose-500">*</span></label>
+        <textarea id="editReason" rows="3" required class="w-full px-3.5 py-2 rounded-xl border border-slate-300 text-sm focus:outline-none focus:border-[#00856F]"></textarea>
+      </div>
+      <div class="flex justify-end gap-2 pt-2 border-t">
+        <button type="button" onclick="closeEditOwnRequestModal()" class="px-4 py-2 rounded-xl border border-slate-300 text-slate-700 hover:bg-slate-100 text-xs font-semibold">Batal</button>
+        <button type="submit" class="px-4 py-2 rounded-xl bg-[#00856F] hover:bg-[#006b58] text-white text-xs font-semibold">Simpan Perubahan</button>
+      </div>
+    </form>
+  </div>
+</div>
+
 <div id="printArea" class="hidden"></div>
 
 <!-- ==================== SCRIPT ==================== -->
@@ -1167,10 +1226,52 @@ function statusBadge(status) {
   return `<span class="inline-flex items-center px-2 py-0.5 rounded-full text-[11px] font-semibold border ${cls}">${escapeHtml(status)}</span>`;
 }
 
+function cleanDisplayDate(val) {
+  const raw = String(val || '').trim();
+  if (!raw || raw === '-') return '-';
+  const isoMatch = raw.match(/^(\d{4})-(\d{2})-(\d{2})/);
+  if (isoMatch) {
+    return `${isoMatch[3]}/${isoMatch[2]}/${isoMatch[1]}`;
+  }
+  const dmyMatch = raw.match(/^(\d{1,2})[/-](\d{1,2})[/-](\d{4})/);
+  if (dmyMatch) {
+    return `${dmyMatch[1].padStart(2, '0')}/${dmyMatch[2].padStart(2, '0')}/${dmyMatch[3]}`;
+  }
+  const parsed = new Date(raw);
+  if (!isNaN(parsed.getTime())) {
+    const dd = String(parsed.getDate()).padStart(2, '0');
+    const mm = String(parsed.getMonth() + 1).padStart(2, '0');
+    const yyyy = parsed.getFullYear();
+    return `${dd}/${mm}/${yyyy}`;
+  }
+  return raw;
+}
+
+function toIsoDateInput(val) {
+  const raw = String(val || '').trim();
+  if (!raw) return '';
+  const isoMatch = raw.match(/^(\d{4})-(\d{2})-(\d{2})/);
+  if (isoMatch) return `${isoMatch[1]}-${isoMatch[2]}-${isoMatch[3]}`;
+  const dmyMatch = raw.match(/^(\d{1,2})[/-](\d{1,2})[/-](\d{4})/);
+  if (dmyMatch) return `${dmyMatch[3]}-${dmyMatch[2].padStart(2, '0')}-${dmyMatch[1].padStart(2, '0')}`;
+  const parsed = new Date(raw);
+  if (!isNaN(parsed.getTime())) {
+    const yyyy = parsed.getFullYear();
+    const mm = String(parsed.getMonth() + 1).padStart(2, '0');
+    const dd = String(parsed.getDate()).padStart(2, '0');
+    return `${yyyy}-${mm}-${dd}`;
+  }
+  return '';
+}
+
 function formatDateRange(r) {
-  if (!r.startDate) return '-';
-  if (!r.endDate || r.startDate === r.endDate) return escapeHtml(r.startDate);
-  return `${escapeHtml(r.startDate)} s/d ${escapeHtml(r.endDate)}`;
+  const s = cleanDisplayDate(r.startDate);
+  const e = cleanDisplayDate(r.endDate);
+  if (s === '-') return '-';
+  if (e === '-' || !r.endDate || String(r.startDate).trim() === String(r.endDate).trim() || s === e) {
+    return escapeHtml(s);
+  }
+  return `${escapeHtml(s)} s/d ${escapeHtml(e)}`;
 }
 
 // ==================== RENDER TABLES ====================
@@ -1185,9 +1286,14 @@ function renderData() {
     const empSearch = (document.getElementById('empSearchInput')?.value || '').trim().toLowerCase();
     const empTypeFilter = (document.getElementById('empTypeFilter')?.value || 'ALL').trim();
 
-    const allMine = leaveRequests.filter(r =>
-      String(r.employeeId || r.fullName || '').trim().toLowerCase() === currentUser.name.toLowerCase()
-    );
+    const myName = String(currentUser.name || '').trim().toLowerCase();
+    const myEmployeeId = String(currentUser.employeeId || '').trim().toLowerCase();
+    const allMine = leaveRequests.filter(r => {
+      const ownerName = String(r.fullName || '').trim().toLowerCase();
+      const ownerId = String(r.employeeId || '').trim().toLowerCase();
+      return (ownerName && ownerName === myName) ||
+             (myEmployeeId && ownerId && ownerId === myEmployeeId);
+    });
 
     const defaultQuota = getDefaultAnnualQuota();
     const customQuotas = getCustomQuotas();
@@ -1229,11 +1335,12 @@ function renderData() {
             <td class="py-2 px-2 text-xs">${formatDateRange(r)}</td>
             <td class="py-2 px-2 text-xs font-semibold">${escapeHtml(r.durationDays || 0)} hr</td>
             <td class="py-2 px-2">${statusBadge(r.statusAkhir)}</td>
-            <td class="py-2 px-2 text-right space-x-1">
+            <td class="py-2 px-2 text-right whitespace-nowrap space-x-1">
               <button onclick="openDetailModal('${escapeHtml(r.ticketId)}')" class="px-2.5 py-1 border border-slate-200 hover:bg-slate-100 rounded-lg text-xs font-medium">Detail</button>
               ${r.statusAkhir === 'Disetujui' ? `<button onclick="printLeaveSlip('${escapeHtml(r.ticketId)}')" class="px-2.5 py-1 bg-emerald-50 text-emerald-700 border border-emerald-200 hover:bg-emerald-100 rounded-lg text-xs font-medium">Cetak</button>` : ''}
-              ${!['Disetujui', 'Ditolak', 'Dibatalkan'].includes(String(r.statusAkhir || '').trim()) ? `<button onclick="cancelOwnRequest('${escapeHtml(r.ticketId)}')" class="px-2.5 py-1 bg-amber-50 text-amber-700 border border-amber-200 hover:bg-amber-100 rounded-lg text-xs font-medium">Cancel</button>` : ''}
-              <button onclick="deleteOwnRequest('${escapeHtml(r.ticketId)}')" class="px-2.5 py-1 bg-rose-50 text-rose-700 border border-rose-200 hover:bg-rose-100 rounded-lg text-xs font-medium">Delete</button>
+              ${canEmployeeModifyRequest(r) ? `<button onclick="openEditOwnRequestModal('${escapeHtml(r.ticketId)}')" class="px-2.5 py-1 bg-sky-50 text-sky-700 border border-sky-200 hover:bg-sky-100 rounded-lg text-xs font-medium">Edit / Ganti Tgl</button>` : ''}
+              ${canEmployeeModifyRequest(r) ? `<button onclick="cancelOwnRequest('${escapeHtml(r.ticketId)}')" class="px-2.5 py-1 bg-amber-50 text-amber-700 border border-amber-200 hover:bg-amber-100 rounded-lg text-xs font-medium">Batal</button>` : ''}
+              ${canEmployeeModifyRequest(r) ? `<button onclick="deleteOwnRequest('${escapeHtml(r.ticketId)}')" class="px-2.5 py-1 bg-rose-50 text-rose-700 border border-rose-200 hover:bg-rose-100 rounded-lg text-xs font-medium">Hapus</button>` : ''}
             </td>
           </tr>`).join('');
       }
@@ -1253,9 +1360,12 @@ function renderData() {
         <td class="py-2 px-2">${escapeHtml(r.leaveType)}</td>
         <td class="py-2 px-2 text-xs">${formatDateRange(r)}</td>
         <td class="py-2 px-2">${statusBadge(r.statusAkhir)}</td>
-        <td class="py-2 px-2 text-right space-x-1">
+        <td class="py-2 px-2 text-right whitespace-nowrap space-x-1">
           <button onclick="openDetailModal('${escapeHtml(r.ticketId)}')" class="px-2.5 py-1 border border-slate-200 hover:bg-slate-100 rounded-lg text-xs font-medium">Detail</button>
           ${r.statusAkhir === 'Disetujui' ? `<button onclick="printLeaveSlip('${escapeHtml(r.ticketId)}')" class="px-2.5 py-1 bg-emerald-50 text-emerald-700 border border-emerald-200 hover:bg-emerald-100 rounded-lg text-xs font-medium">Cetak</button>` : ''}
+          ${canEmployeeModifyRequest(r) ? `<button onclick="openEditOwnRequestModal('${escapeHtml(r.ticketId)}')" class="px-2.5 py-1 bg-sky-50 text-sky-700 border border-sky-200 hover:bg-sky-100 rounded-lg text-xs font-medium">Edit / Ganti Tgl</button>` : ''}
+          ${canEmployeeModifyRequest(r) ? `<button onclick="cancelOwnRequest('${escapeHtml(r.ticketId)}')" class="px-2.5 py-1 bg-amber-50 text-amber-700 border border-amber-200 hover:bg-amber-100 rounded-lg text-xs font-medium">Batal</button>` : ''}
+          ${canEmployeeModifyRequest(r) ? `<button onclick="deleteOwnRequest('${escapeHtml(r.ticketId)}')" class="px-2.5 py-1 bg-rose-50 text-rose-700 border border-rose-200 hover:bg-rose-100 rounded-lg text-xs font-medium">Hapus</button>` : ''}
         </td>
       </tr>`).join('');
     safeRenderIcons();
@@ -1272,28 +1382,35 @@ function renderData() {
     const searchVal = (activeSection?.querySelector('.approver-search-input')?.value || '').trim().toLowerCase();
     const body = document.getElementById(tableId);
     const empty = document.getElementById(emptyId);
-    const approverDept = String(currentUser.department || '').trim();
+    const approverDepartments = [currentUser.department, currentUser.divisiDetail]
+      .map(v => String(v || '').trim()).filter(v => v && v !== '-');
+    const rolePendingStatus = {
+      SV: 'Menunggu SV', CSV: 'Menunggu CSV', MGA: 'Menunggu MGA', Admin: 'Menunggu HRD'
+    }[currentUser.role];
 
     const list = leaveRequests.filter(r => {
-      const st = String(r.statusAkhir || '').trim();
-      const stLower = st.toLowerCase();
-      const isFinalized = stLower === 'disetujui' || stLower === 'ditolak';
-      const reqDeptRaw = String(r.department || '').trim();
+      const finalStatus = String(r.statusAkhir || '').trim().toLowerCase();
+      if (['disetujui', 'ditolak', 'dibatalkan'].includes(finalStatus)) return false;
 
+      // HRD memproses lintas bagian; SV/CSV/MGA hanya melihat bagian yang cocok.
       if (currentUser.role !== 'Admin') {
-        const reqDivRaw = String(r.divisiDetail || '').trim();
-        const matchesBagian = departmentMatches(reqDeptRaw, approverDept);
-        const matchesDivisi = departmentMatches(reqDivRaw, approverDept);
-        if (!approverDept || approverDept === '-' || (!matchesBagian && !matchesDivisi)) {
-          return false;
-        }
-        if (isFinalized) return false;
-      } else {
-        if (isFinalized) return false;
+        const requestDepartments = [r.department, r.divisiDetail]
+          .map(v => String(v || '').trim()).filter(v => v && v !== '-');
+        const departmentOK = approverDepartments.some(a =>
+          requestDepartments.some(d => departmentMatches(d, a))
+        );
+        if (!departmentOK) return false;
       }
 
+      // Tampilkan hanya pengajuan yang memang sedang menunggu giliran role ini.
+      // Status legacy "Menunggu" tetap ditoleransi agar data lama tidak hilang.
+      const currentStatus = String(r.statusAkhir || '').trim().toLowerCase();
+      const waitingThisRole = currentStatus === String(rolePendingStatus || '').toLowerCase();
+      const legacyWaiting = currentStatus === 'menunggu' || currentStatus === '';
+      if (!waitingThisRole && !legacyWaiting) return false;
+
       if (!searchVal) return true;
-      return [r.ticketId, r.fullName, r.department, r.leaveType, r.startDate, r.endDate]
+      return [r.ticketId, r.fullName, r.department, r.divisiDetail, r.leaveType, r.startDate, r.endDate]
         .some(v => String(v || '').toLowerCase().includes(searchVal));
     });
 
@@ -1606,7 +1723,7 @@ function renderHrdLeaveLog() {
       <td class="py-2 px-2 text-xs">${formatDateRange(r)}</td>
       <td class="py-2 px-2 text-xs font-semibold">${escapeHtml(r.durationDays || 0)} hr</td>
       <td class="py-2 px-2">${statusBadge(r.statusAkhir)}</td>
-      <td class="py-2 px-2 text-right space-x-1">
+      <td class="py-2 px-2 text-right whitespace-nowrap space-x-1">
         <button onclick="openDetailModal('${escapeHtml(r.ticketId)}')" class="px-2.5 py-1 border border-slate-200 hover:bg-slate-100 rounded-lg text-xs font-medium">Detail</button>
         ${r.statusAkhir === 'Disetujui' ? `<button onclick="printLeaveSlip('${escapeHtml(r.ticketId)}')" class="px-2.5 py-1 bg-emerald-50 text-emerald-700 border border-emerald-200 hover:bg-emerald-100 rounded-lg text-xs font-medium">Cetak</button>` : ''}
       </td>
@@ -1821,6 +1938,17 @@ window.closeDetailModal = function() {
 window.processRequest = async function(ticketId, level, status) {
   const r = leaveRequests.find(x => x.ticketId === ticketId);
   if (!r) return;
+  const expectedRole = level === 'HRD' ? 'Admin' : level;
+  const expectedStatus = { SV: 'Menunggu SV', CSV: 'Menunggu CSV', MGA: 'Menunggu MGA', Admin: 'Menunggu HRD' }[expectedRole];
+  if (currentUser && currentUser.role !== 'Admin' && currentUser.role !== expectedRole) {
+    showToast('Akun Anda tidak berwenang memproses tahap ini.', 'error');
+    return;
+  }
+  if (String(r.statusAkhir || '').trim().toLowerCase() !== String(expectedStatus || '').toLowerCase() && String(r.statusAkhir || '').trim().toLowerCase() !== 'menunggu') {
+    showToast('Pengajuan ini sudah berpindah tahap atau telah diproses.', 'error');
+    await syncAllData(false);
+    return;
+  }
   const noteEl = document.getElementById('noteInput');
   const note = noteEl ? noteEl.value.trim() : '';
 
@@ -1831,10 +1959,16 @@ window.processRequest = async function(ticketId, level, status) {
     if (level === 'CSV') { r.statusCSV = 'Ditolak'; r.catatanCSV = note; }
     if (level === 'HRD') { r.statusHRD = 'Ditolak'; r.catatanHRD = note; }
   } else {
-    if (level === 'SV') { r.statusSV = 'Disetujui'; r.catatanSV = note; r.statusAkhir = 'Menunggu HRD'; }
-    if (level === 'CSV') { r.statusCSV = 'Disetujui'; r.catatanCSV = note; r.statusAkhir = 'Menunggu HRD'; }
-    if (level === 'MGA') { r.statusMGA = 'Disetujui'; r.catatanMGA = note; r.statusAkhir = 'Menunggu HRD'; }
+    if (level === 'SV') { r.statusSV = 'Disetujui'; r.catatanSV = note; }
+    if (level === 'CSV') { r.statusCSV = 'Disetujui'; r.catatanCSV = note; }
+    if (level === 'MGA') { r.statusMGA = 'Disetujui'; r.catatanMGA = note; }
     if (level === 'HRD') { r.statusHRD = 'Disetujui'; r.catatanHRD = note; r.statusAkhir = 'Disetujui'; }
+    else {
+      const stages = getAvailableStagesForDepartment(r.department);
+      const currentIndex = stages.indexOf(level);
+      const nextStage = currentIndex >= 0 ? stages[currentIndex + 1] : null;
+      r.statusAkhir = nextStage ? stageToPendingStatus(nextStage) : 'Menunggu HRD';
+    }
   }
 
   r.action = 'updateRequest';
@@ -1909,11 +2043,137 @@ Pastikan:
 };
 
 
+
+function canEmployeeModifyRequest(r) {
+  if (!r) return false;
+  const finalStatus = String(r.statusAkhir || '').trim().toLowerCase();
+  if (['disetujui', 'ditolak', 'dibatalkan'].includes(finalStatus)) return false;
+  // Begitu salah satu atasan memproses (ACC/menolak), pemohon tidak boleh
+  // mengubah, membatalkan, atau menghapus pengajuan tersebut.
+  const approvalStatuses = [r.statusSV, r.statusCSV, r.statusMGA, r.statusHRD];
+  return !approvalStatuses.some(value => {
+    const status = String(value || '').trim().toLowerCase();
+    return status.includes('disetujui') || status.includes('acc') || status.includes('ditolak');
+  });
+}
+
+window.onEditLeaveTypeChange = function() {
+  const type = document.getElementById('editLeaveType')?.value || '';
+  const wrap = document.getElementById('editTimeWrapper');
+  const lbl = document.getElementById('editTimeLabel');
+  const inp = document.getElementById('editTimeRange');
+  if (!wrap || !lbl || !inp) return;
+  if (type === 'Izin Datang Terlambat') {
+    wrap.classList.remove('hidden');
+    lbl.textContent = 'Jam Perkiraan Datang';
+    if (!inp.value) inp.value = '09:00';
+  } else if (type === 'Izin Pulang Cepat') {
+    wrap.classList.remove('hidden');
+    lbl.textContent = 'Jam Rencana Pulang';
+    if (!inp.value) inp.value = '14:00';
+  } else {
+    wrap.classList.add('hidden');
+    inp.value = '';
+  }
+};
+
+window.recalcEditDuration = function() {
+  const s = document.getElementById('editStartDate')?.value || '';
+  const e = document.getElementById('editEndDate')?.value || '';
+  const out = document.getElementById('editDurationDays');
+  if (!out) return;
+  if (!s || !e) { out.value = 0; return; }
+  const d1 = new Date(s + 'T00:00:00');
+  const d2 = new Date(e + 'T00:00:00');
+  if (d2 < d1) { out.value = 0; return; }
+  out.value = Math.round((d2 - d1) / 86400000) + 1;
+};
+
+window.openEditOwnRequestModal = function(ticketId) {
+  const r = leaveRequests.find(x => x.ticketId === ticketId);
+  if (!r) return;
+  if (!canEmployeeModifyRequest(r)) {
+    showToast('Pengajuan sudah diproses/disetujui SV sehingga tidak bisa diubah.', 'error');
+    return;
+  }
+  document.getElementById('editTicketId').value = r.ticketId;
+  document.getElementById('editTicketLabel').textContent = r.ticketId;
+  document.getElementById('editLeaveType').value = r.leaveType || 'Cuti Tahunan';
+  document.getElementById('editStartDate').value = toIsoDateInput(r.startDate);
+  document.getElementById('editEndDate').value = toIsoDateInput(r.endDate || r.startDate);
+  document.getElementById('editTimeRange').value = r.timeRange && r.timeRange !== '-' ? r.timeRange : '';
+  document.getElementById('editReason').value = r.reason || '';
+  onEditLeaveTypeChange();
+  recalcEditDuration();
+
+  const modal = document.getElementById('editRequestModal');
+  modal.style.display = 'flex';
+  modal.classList.remove('hidden');
+  safeRenderIcons();
+};
+
+window.closeEditOwnRequestModal = function() {
+  const modal = document.getElementById('editRequestModal');
+  modal.style.display = 'none';
+  modal.classList.add('hidden');
+};
+
+window.saveEditOwnRequest = async function() {
+  const ticketId = document.getElementById('editTicketId')?.value || '';
+  const idx = leaveRequests.findIndex(x => x.ticketId === ticketId);
+  if (idx < 0) return;
+  const r = leaveRequests[idx];
+  if (!canEmployeeModifyRequest(r)) {
+    showToast('Pengajuan sudah diproses SV dan tidak dapat diubah.', 'error');
+    closeEditOwnRequestModal();
+    return;
+  }
+
+  const leaveType = document.getElementById('editLeaveType').value;
+  const startDate = document.getElementById('editStartDate').value;
+  const endDate = document.getElementById('editEndDate').value;
+  const reason = document.getElementById('editReason').value.trim();
+  const timeRange = document.getElementById('editTimeRange').value || '-';
+  const durationDays = parseInt(document.getElementById('editDurationDays').value, 10) || 0;
+
+  if (!leaveType || !startDate || !endDate || !reason) {
+    showToast('Lengkapi jenis, tanggal mulai, tanggal selesai, dan alasan.', 'error');
+    return;
+  }
+  if (new Date(endDate + 'T00:00:00') < new Date(startDate + 'T00:00:00') || durationDays <= 0) {
+    showToast('Tanggal selesai tidak boleh lebih awal dari tanggal mulai.', 'error');
+    return;
+  }
+
+  r.leaveType = leaveType;
+  r.startDate = startDate;
+  r.endDate = endDate;
+  r.durationDays = durationDays;
+  r.timeRange = timeRange;
+  r.reason = reason;
+  r.statusSV = 'Menunggu';
+  r.statusAkhir = stageToPendingStatus(getAvailableStagesForDepartment(r.department)[0]);
+  r.action = 'updateRequest';
+  r.updatedAt = new Date().toISOString();
+  leaveRequests[idx] = r;
+
+  saveLocalRequestsToStorage(leaveRequests);
+  await syncToSpreadsheet(r);
+  closeEditOwnRequestModal();
+  showToast(`Perubahan tanggal & detail ${ticketId} berhasil disimpan.`, 'success');
+  renderData();
+};
+
 // ==================== CANCEL & DELETE RECORD PENGAJUAN ====================
 window.cancelOwnRequest = async function(ticketId) {
   const idx = leaveRequests.findIndex(x => x.ticketId === ticketId);
   if (idx < 0) return;
   const r = leaveRequests[idx];
+  if (!canEmployeeModifyRequest(r)) {
+    showToast('Pengajuan sudah diproses oleh atasan. Tombol Batal tidak dapat digunakan.', 'error');
+    renderData();
+    return;
+  }
   if (!confirm(`Batalkan pengajuan izin/cuti ${ticketId} (${r.leaveType})?`)) return;
 
   r.statusAkhir = 'Dibatalkan';
@@ -1931,6 +2191,11 @@ window.deleteOwnRequest = async function(ticketId) {
   const idx = leaveRequests.findIndex(x => x.ticketId === ticketId);
   if (idx < 0) return;
   const r = leaveRequests[idx];
+  if (!canEmployeeModifyRequest(r)) {
+    showToast('Pengajuan sudah diproses oleh atasan. Record tidak boleh dihapus.', 'error');
+    renderData();
+    return;
+  }
   if (!confirm(`Hapus permanen record pengajuan ${ticketId} (${r.leaveType}) karena salah input?`)) return;
 
   leaveRequests.splice(idx, 1);
@@ -1975,8 +2240,7 @@ function triggerCsvDownload(filename, headers, rows) {
     headers.map(csvCell).join(','),
     ...rows.map(row => row.map(csvCell).join(','))
   ];
-  const blob = new Blob(['﻿' + lines.join('
-')], { type: 'text/csv;charset=utf-8;' });
+  const blob = new Blob(['\ufeff' + lines.join('\r\n')], { type: 'text/csv;charset=utf-8;' });
   const url = URL.createObjectURL(blob);
   const a = document.createElement('a');
   a.href = url;
