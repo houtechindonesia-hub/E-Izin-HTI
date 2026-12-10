@@ -1469,18 +1469,35 @@ function renderHrdLeaveBalances() {
 
   const usedByName = {};
   leaveRequests.forEach(r => {
-    const isCutiTahunan = String(r.leaveType || '').trim().toLowerCase() === 'cuti tahunan';
-    const isApproved = String(r.statusAkhir || '').trim().toLowerCase() === 'disetujui';
+    const lt = String(r.leaveType || '').trim().toLowerCase();
+    const st = String(r.statusAkhir || '').trim().toLowerCase();
+    const isCutiTahunan = lt.includes('cuti');
+    const isApproved = st === 'disetujui' || st.includes('disetujui') || st.includes('acc');
     if (!isCutiTahunan || !isApproved) return;
 
-    const dateStr = String(r.startDate || r.createdAt || '');
-    if (dateStr && /^\d{4}/.test(dateStr) && !dateStr.startsWith(activeYear)) {
-      return;
+    const dateStr = String(r.startDate || r.createdAt || '').trim();
+    if (dateStr) {
+      const isoMatch = dateStr.match(/^(\d{4})[-/]/);
+      const dmyMatch = dateStr.match(/(\d{2})[-/](\d{2})[-/](\d{4})/);
+      const yearFound = isoMatch ? isoMatch[1] : (dmyMatch ? dmyMatch[3] : null);
+      if (yearFound && yearFound !== activeYear) {
+        return;
+      }
     }
 
     const nameKey = String(r.fullName || r.employeeId || '').trim().toLowerCase();
     if (!nameKey) return;
-    const days = Number(r.durationDays) || 1;
+    let days = Number(r.durationDays);
+    if (!Number.isFinite(days) || days <= 0) {
+      if (r.startDate && r.endDate) {
+        const d1 = new Date(String(r.startDate).slice(0, 10) + 'T00:00:00');
+        const d2 = new Date(String(r.endDate).slice(0, 10) + 'T00:00:00');
+        if (!isNaN(d1) && !isNaN(d2) && d2 >= d1) {
+          days = Math.round((d2 - d1) / 86400000) + 1;
+        }
+      }
+      if (!Number.isFinite(days) || days <= 0) days = 1;
+    }
     usedByName[nameKey] = (usedByName[nameKey] || 0) + days;
   });
 
@@ -1626,11 +1643,10 @@ window.processRequest = async function(ticketId, level, status) {
     if (level === 'CSV') { r.statusCSV = 'Ditolak'; r.catatanCSV = note; }
     if (level === 'HRD') { r.statusHRD = 'Ditolak'; r.catatanHRD = note; }
   } else {
-    if (level === 'SV') { r.statusSV = 'Disetujui'; r.catatanSV = note; }
-    if (level === 'CSV') { r.statusCSV = 'Disetujui'; r.catatanCSV = note; }
-    if (level === 'MGA') { r.statusMGA = 'Disetujui'; r.catatanMGA = note; }
-    if (level === 'HRD') { r.statusHRD = 'Disetujui'; r.catatanHRD = note; }
-    r.statusAkhir = 'Disetujui';
+    if (level === 'SV') { r.statusSV = 'Disetujui'; r.catatanSV = note; r.statusAkhir = 'Menunggu HRD'; }
+    if (level === 'CSV') { r.statusCSV = 'Disetujui'; r.catatanCSV = note; r.statusAkhir = 'Menunggu HRD'; }
+    if (level === 'MGA') { r.statusMGA = 'Disetujui'; r.catatanMGA = note; r.statusAkhir = 'Menunggu HRD'; }
+    if (level === 'HRD') { r.statusHRD = 'Disetujui'; r.catatanHRD = note; r.statusAkhir = 'Disetujui'; }
   }
 
   r.action = 'updateRequest';
