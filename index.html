@@ -16,7 +16,11 @@
       --border: #cbd5e1;
       --border-light: #e2e8f0;
       --danger: #dc2626;
+      --danger-soft: #fef2f2;
       --success: #15803d;
+      --success-soft: #f0fdf4;
+      --warn: #b45309;
+      --warn-soft: #fffbeb;
       --radius-card: 18px;
       --radius-btn: 10px;
       --radius-input: 10px;
@@ -38,25 +42,29 @@
       padding: 24px 16px;
     }
 
-    .login-card {
+    .app-card {
       width: 100%;
-      max-width: 440px;
+      max-width: 460px;
       background: var(--bg-card);
       border-radius: var(--radius-card);
-      padding: 32px 28px 24px;
+      padding: 30px 26px 22px;
       box-shadow: 0 12px 32px rgba(15, 23, 42, 0.08);
       border: 1px solid var(--border-light);
     }
 
+    .app-card.wide {
+      max-width: 820px;
+    }
+
     .brand-header {
       text-align: center;
-      margin-bottom: 20px;
+      margin-bottom: 18px;
     }
 
     .brand-icon {
-      width: 56px;
-      height: 56px;
-      margin: 0 auto 14px;
+      width: 54px;
+      height: 54px;
+      margin: 0 auto 12px;
       border-radius: 14px;
       background: var(--primary);
       display: flex;
@@ -67,7 +75,7 @@
 
     .brand-title {
       margin: 0;
-      font-size: 24px;
+      font-size: 23px;
       font-weight: 700;
       letter-spacing: -0.02em;
       color: var(--text-main);
@@ -75,7 +83,7 @@
 
     .brand-subtitle {
       margin: 6px 0 0;
-      font-size: 13.5px;
+      font-size: 13px;
       color: var(--text-muted);
     }
 
@@ -83,7 +91,7 @@
       display: flex;
       align-items: center;
       gap: 10px;
-      margin: 18px 0 20px;
+      margin: 16px 0 18px;
       font-size: 12px;
       color: #94a3b8;
     }
@@ -97,7 +105,7 @@
     }
 
     .field-group {
-      margin-bottom: 16px;
+      margin-bottom: 15px;
     }
 
     .field-label {
@@ -105,7 +113,7 @@
       font-size: 13px;
       font-weight: 600;
       color: #334155;
-      margin-bottom: 8px;
+      margin-bottom: 7px;
     }
 
     .role-tabs {
@@ -149,7 +157,7 @@
 
     .input-control {
       width: 100%;
-      padding: 11px 13px;
+      padding: 10px 13px;
       border: 1px solid var(--border);
       border-radius: var(--radius-input);
       font-size: 14px;
@@ -204,7 +212,7 @@
 
     .btn-submit {
       width: 100%;
-      margin-top: 8px;
+      margin-top: 6px;
       padding: 12px 16px;
       border: none;
       border-radius: var(--radius-btn);
@@ -218,15 +226,6 @@
 
     .btn-submit:hover:not(:disabled) {
       background: var(--primary-hover);
-    }
-
-    .btn-submit:active:not(:disabled) {
-      transform: translateY(1px);
-    }
-
-    .btn-submit:disabled {
-      opacity: 0.65;
-      cursor: not-allowed;
     }
 
     .feedback-box {
@@ -243,19 +242,169 @@
     }
 
     .feedback-box.error {
-      background: #fef2f2;
+      background: var(--danger-soft);
       color: #991b1b;
       border: 1px solid #fecaca;
     }
 
     .feedback-box.success {
-      background: #f0fdf4;
+      background: var(--success-soft);
       color: #166534;
       border: 1px solid #bbf7d0;
     }
 
+    /* Panel Daftar Izin setelah Login */
+    .session-panel {
+      display: none;
+      margin-top: 10px;
+    }
+
+    .session-panel.active {
+      display: block;
+    }
+
+    .session-topbar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      flex-wrap: wrap;
+      padding: 14px 16px;
+      border-radius: 12px;
+      background: #f8fafc;
+      border: 1px solid var(--border-light);
+      margin-bottom: 16px;
+    }
+
+    .session-topbar h4 {
+      margin: 0 0 4px;
+      font-size: 15px;
+      color: var(--text-main);
+    }
+
+    .session-topbar p {
+      margin: 0;
+      font-size: 12.5px;
+      color: var(--text-muted);
+    }
+
+    .create-izin-box {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(160px, 1fr));
+      gap: 10px;
+      padding: 14px;
+      border-radius: 12px;
+      background: #f8fafc;
+      border: 1px solid var(--border-light);
+      margin-bottom: 16px;
+    }
+
+    .table-wrap {
+      width: 100%;
+      overflow-x: auto;
+      border: 1px solid var(--border-light);
+      border-radius: 12px;
+    }
+
+    table.izin-table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 13px;
+      text-align: left;
+    }
+
+    table.izin-table th,
+    table.izin-table td {
+      padding: 10px 12px;
+      border-bottom: 1px solid var(--border-light);
+      vertical-align: middle;
+    }
+
+    table.izin-table th {
+      background: #f8fafc;
+      font-size: 12px;
+      font-weight: 700;
+      color: #334155;
+      white-space: nowrap;
+    }
+
+    table.izin-table tr:last-child td {
+      border-bottom: none;
+    }
+
+    .badge {
+      display: inline-block;
+      padding: 3px 8px;
+      border-radius: 999px;
+      font-size: 11.5px;
+      font-weight: 600;
+      white-space: nowrap;
+    }
+
+    .badge-pending {
+      background: var(--warn-soft);
+      color: var(--warn);
+    }
+
+    .badge-approved {
+      background: var(--success-soft);
+      color: var(--success);
+    }
+
+    .badge-locked {
+      background: #f1f5f9;
+      color: #475569;
+    }
+
+    .badge-cancelled {
+      background: var(--danger-soft);
+      color: var(--danger);
+    }
+
+    .action-group {
+      display: flex;
+      gap: 6px;
+      flex-wrap: nowrap;
+    }
+
+    .btn-aksi {
+      appearance: none;
+      border: 1px solid var(--border);
+      background: #ffffff;
+      color: #1e293b;
+      font-size: 12px;
+      font-weight: 600;
+      padding: 5px 10px;
+      border-radius: 7px;
+      cursor: pointer;
+      white-space: nowrap;
+    }
+
+    .btn-aksi.btn-batal:hover:not(:disabled):not(.is-locked) {
+      background: var(--warn-soft);
+      border-color: #fcd34d;
+      color: var(--warn);
+    }
+
+    .btn-aksi.btn-hapus:hover:not(:disabled):not(.is-locked) {
+      background: var(--danger-soft);
+      border-color: #fca5a5;
+      color: var(--danger);
+    }
+
+    /* Aturan kunci tombol Batal & Hapus jika sudah disetujui atasan */
+    .btn-aksi:disabled,
+    .btn-aksi.is-locked {
+      opacity: 0.42;
+      cursor: not-allowed;
+      pointer-events: none;
+      background: #f1f5f9;
+      color: #94a3b8;
+      border-color: #e2e8f0;
+    }
+
     .card-footer {
-      margin-top: 22px;
+      margin-top: 20px;
       padding-top: 14px;
       border-top: 1px solid var(--border-light);
       display: flex;
@@ -369,98 +518,117 @@
     .btn-primary-sm:hover {
       background: var(--primary-hover);
     }
-
-    /* Dashboard sederhana setelah login sukses */
-    .session-panel {
-      display: none;
-      margin-top: 16px;
-      padding: 16px;
-      border-radius: 12px;
-      background: #f8fafc;
-      border: 1px solid var(--border-light);
-    }
-
-    .session-panel.active {
-      display: block;
-    }
-
-    .session-panel h4 {
-      margin: 0 0 6px;
-      font-size: 15px;
-      color: var(--text-main);
-    }
-
-    .session-panel p {
-      margin: 0 0 12px;
-      font-size: 12.5px;
-      color: var(--text-muted);
-    }
   </style>
 </head>
 <body>
-  <main class="login-card" aria-label="Form Login e-Izin HTI">
+  <main id="appCard" class="app-card" aria-label="e-Izin HTI">
     <div class="brand-header">
       <div class="brand-icon" aria-hidden="true"></div>
       <h1 class="brand-title">e-Izin HTI</h1>
       <p class="brand-subtitle">Sistem Perizinan Berjenjang</p>
     </div>
 
-    <div class="divider-label">Login Manual (Data Spreadsheet)</div>
+    <div id="loginSection">
+      <div class="divider-label">Login Manual (Data Spreadsheet)</div>
 
-    <form id="loginForm" novalidate>
-      <div class="field-group">
-        <span class="field-label">Masuk Sebagai (Role)</span>
-        <div class="role-tabs" role="tablist" aria-label="Pilih Role">
-          <button type="button" class="role-btn active" data-role="Karyawan" role="tab" aria-selected="true">Karyawan</button>
-          <button type="button" class="role-btn" data-role="SV" role="tab" aria-selected="false">SV</button>
-          <button type="button" class="role-btn" data-role="CSV" role="tab" aria-selected="false">CSV</button>
-          <button type="button" class="role-btn" data-role="MGA" role="tab" aria-selected="false">MGA</button>
-          <button type="button" class="role-btn" data-role="HRD" role="tab" aria-selected="false">HRD</button>
+      <form id="loginForm" novalidate>
+        <div class="field-group">
+          <span class="field-label">Masuk Sebagai (Role)</span>
+          <div class="role-tabs" role="tablist" aria-label="Pilih Role">
+            <button type="button" class="role-btn active" data-role="Karyawan" role="tab" aria-selected="true">Karyawan</button>
+            <button type="button" class="role-btn" data-role="SV" role="tab" aria-selected="false">SV</button>
+            <button type="button" class="role-btn" data-role="CSV" role="tab" aria-selected="false">CSV</button>
+            <button type="button" class="role-btn" data-role="MGA" role="tab" aria-selected="false">MGA</button>
+            <button type="button" class="role-btn" data-role="HRD" role="tab" aria-selected="false">HRD</button>
+          </div>
+          <p id="roleDescription" class="role-desc">
+            SV, CSV, dan MGA memproses izin sesuai bagiannya masing-masing (HRD memproses lintas bagian), dan juga bisa mengajukan izin pribadi.
+          </p>
         </div>
-        <p id="roleDescription" class="role-desc">
-          SV, CSV, dan MGA memproses izin sesuai bagiannya masing-masing (HRD memproses lintas bagian), dan juga bisa mengajukan izin pribadi.
-        </p>
-      </div>
 
-      <div class="field-group">
-        <label for="namaLengkap" class="field-label">Nama Lengkap (Sesuai Sheet)</label>
-        <input
-          id="namaLengkap"
-          name="namaLengkap"
-          type="text"
-          class="input-control"
-          placeholder="Ketik nama (misal: Junaedi)..."
-          autocomplete="username"
-          list="daftarNamaSheet"
-        />
-        <datalist id="daftarNamaSheet"></datalist>
-        <div class="status-row">
-          <span id="statusMemuat" class="status-text">Memuat data...</span>
-          <button type="button" id="btnMuatUlang" class="retry-link" style="display:none;">Muat ulang</button>
+        <div class="field-group">
+          <label for="namaLengkap" class="field-label">Nama Lengkap (Sesuai Sheet)</label>
+          <input
+            id="namaLengkap"
+            name="namaLengkap"
+            type="text"
+            class="input-control"
+            placeholder="Ketik nama (misal: Junaedi)..."
+            autocomplete="username"
+            list="daftarNamaSheet"
+          />
+          <datalist id="daftarNamaSheet"></datalist>
+          <div class="status-row">
+            <span id="statusMemuat" class="status-text">Memuat data...</span>
+            <button type="button" id="btnMuatUlang" class="retry-link" style="display:none;">Muat ulang</button>
+          </div>
         </div>
-      </div>
 
-      <div class="field-group">
-        <label for="passwordInput" class="field-label">Password</label>
-        <input
-          id="passwordInput"
-          name="password"
-          type="password"
-          class="input-control"
-          placeholder="Ketik password..."
-          autocomplete="current-password"
-        />
-      </div>
+        <div class="field-group">
+          <label for="passwordInput" class="field-label">Password</label>
+          <input
+            id="passwordInput"
+            name="password"
+            type="password"
+            class="input-control"
+            placeholder="Ketik password..."
+            autocomplete="current-password"
+          />
+        </div>
 
-      <button type="submit" id="btnLogin" class="btn-submit">Login Sekarang</button>
+        <button type="submit" id="btnLogin" class="btn-submit">Login Sekarang</button>
+      </form>
+    </div>
 
-      <div id="feedbackBox" class="feedback-box" role="alert"></div>
-    </form>
+    <div id="feedbackBox" class="feedback-box" role="alert"></div>
 
+    <!-- Panel Daftar Izin & Aturan Tombol Batal/Hapus -->
     <section id="sessionPanel" class="session-panel" aria-live="polite">
-      <h4 id="sessionTitle">Masuk Berhasil</h4>
-      <p id="sessionDetail"></p>
-      <button type="button" id="btnLogout" class="btn-secondary">Keluar / Ganti Akun</button>
+      <div class="session-topbar">
+        <div>
+          <h4 id="sessionTitle">Selamat datang</h4>
+          <p id="sessionDetail"></p>
+        </div>
+        <button type="button" id="btnLogout" class="btn-secondary">Keluar / Ganti Akun</button>
+      </div>
+
+      <form id="formAjukanIzin" class="create-izin-box">
+        <div>
+          <label for="jenisIzin" class="field-label">Jenis Izin</label>
+          <select id="jenisIzin" class="input-control">
+            <option value="Sakit">Sakit</option>
+            <option value="Keperluan Keluarga">Keperluan Keluarga</option>
+            <option value="Terlambat / Pulang Awal">Terlambat / Pulang Awal</option>
+            <option value="Cuti">Cuti</option>
+          </select>
+        </div>
+        <div>
+          <label for="tanggalIzin" class="field-label">Tanggal</label>
+          <input id="tanggalIzin" type="date" class="input-control" required />
+        </div>
+        <div>
+          <label for="keteranganIzin" class="field-label">Keterangan</label>
+          <input id="keteranganIzin" type="text" class="input-control" placeholder="Alasan izin..." required />
+        </div>
+        <div style="display:flex; align-items:flex-end;">
+          <button type="submit" class="btn-primary-sm" style="width:100%; padding:10px 12px;">+ Ajukan Izin</button>
+        </div>
+      </form>
+
+      <div class="table-wrap">
+        <table class="izin-table">
+          <thead>
+            <tr>
+              <th>Pemohon</th>
+              <th>Jenis &amp; Tanggal</th>
+              <th>Persetujuan Atasan</th>
+              <th>Status</th>
+              <th>Aksi</th>
+            </tr>
+          </thead>
+          <tbody id="tbodyDaftarIzin"></tbody>
+        </table>
+      </div>
     </section>
 
     <footer class="card-footer">
@@ -474,7 +642,7 @@
     <div class="modal-dialog">
       <h2 id="urlModalTitle" class="modal-title">Pengaturan URL Data Spreadsheet</h2>
       <p class="modal-desc">
-        Masukkan URL Web App Google Apps Script (<code>/exec</code>) atau URL ekspor CSV/JSON yang valid. Jika kosong, sistem menggunakan data lokal/demo agar tidak macet.
+        Masukkan URL Web App Google Apps Script (<code>/exec</code>) atau URL ekspor CSV/JSON yang valid. Jika kosong, sistem memakai data lokal/demo agar tidak macet.
       </p>
 
       <div class="field-group" style="margin-bottom: 12px;">
@@ -510,10 +678,9 @@
       const STORAGE_URL_KEY = "eizin_hti_endpoint_url_v1";
       const STORAGE_LABEL_KEY = "eizin_hti_sheet_label_v1";
       const DEFAULT_SHEET_LABEL = "houtech karyawan";
-      const DEFAULT_ENDPOINT_URL = ""; // Isi URL Web App / API jika ingin default otomatis
+      const DEFAULT_ENDPOINT_URL = "";
       const FETCH_TIMEOUT_MS = 9000;
 
-      // Data contoh lokal agar aplikasi tetap responsif saat URL belum diisi atau gagal diakses
       const FALLBACK_USERS = [
         { nama: "Junaedi Sholeh", role: "Karyawan", password: "123", bagian: "IT / Admin" },
         { nama: "Erni", role: "SV", password: "123", bagian: "Purchasing" },
@@ -522,27 +689,93 @@
         { nama: "Anis", role: "HRD", password: "123", bagian: "HRD" }
       ];
 
+      // Contoh data izin:
+      // - IZ-001: belum disetujui siapa pun -> Batal & Hapus AKTIF
+      // - IZ-002: sudah disetujui SV -> Batal & Hapus TERKUNCI
+      // - IZ-003: sudah disetujui CSV -> Batal & Hapus TERKUNCI
+      // - IZ-004: sudah disetujui MGA/HRD -> Batal & Hapus TERKUNCI
+      const INITIAL_IZIN = [
+        {
+          id: "IZ-001",
+          pemohon: "Junaedi Sholeh",
+          bagian: "IT / Admin",
+          jenis: "Sakit",
+          tanggal: "2026-12-11",
+          keterangan: "Demam & periksa dokter",
+          status: "Menunggu Persetujuan",
+          acc_sv: false,
+          acc_csv: false,
+          acc_mga: false,
+          acc_hrd: false
+        },
+        {
+          id: "IZ-002",
+          pemohon: "Junaedi Sholeh",
+          bagian: "IT / Admin",
+          jenis: "Keperluan Keluarga",
+          tanggal: "2026-12-12",
+          keterangan: "Urusan keluarga",
+          status: "Disetujui SV",
+          acc_sv: true,
+          acc_csv: false,
+          acc_mga: false,
+          acc_hrd: false
+        },
+        {
+          id: "IZ-003",
+          pemohon: "Erni",
+          bagian: "Purchasing",
+          jenis: "Cuti",
+          tanggal: "2026-12-14",
+          keterangan: "Cuti tahunan",
+          status: "Disetujui CSV",
+          acc_sv: true,
+          acc_csv: true,
+          acc_mga: false,
+          acc_hrd: false
+        },
+        {
+          id: "IZ-004",
+          pemohon: "Hanif",
+          bagian: "Warehouse",
+          jenis: "Terlambat / Pulang Awal",
+          tanggal: "2026-12-15",
+          keterangan: "Keperluan administrasi",
+          status: "Disetujui HRD",
+          acc_sv: true,
+          acc_csv: true,
+          acc_mga: true,
+          acc_hrd: true
+        }
+      ];
+
       const state = {
         role: "Karyawan",
         users: [],
-        isLoading: false
+        currentUser: null,
+        izinList: INITIAL_IZIN.map((item) => ({ ...item }))
       };
 
       const els = {
+        appCard: document.getElementById("appCard"),
+        loginSection: document.getElementById("loginSection"),
         roleButtons: Array.from(document.querySelectorAll(".role-btn")),
-        roleDescription: document.getElementById("roleDescription"),
         loginForm: document.getElementById("loginForm"),
         namaInput: document.getElementById("namaLengkap"),
         passwordInput: document.getElementById("passwordInput"),
         datalistNama: document.getElementById("daftarNamaSheet"),
         statusMemuat: document.getElementById("statusMemuat"),
         btnMuatUlang: document.getElementById("btnMuatUlang"),
-        btnLogin: document.getElementById("btnLogin"),
         feedbackBox: document.getElementById("feedbackBox"),
         sessionPanel: document.getElementById("sessionPanel"),
         sessionTitle: document.getElementById("sessionTitle"),
         sessionDetail: document.getElementById("sessionDetail"),
         btnLogout: document.getElementById("btnLogout"),
+        formAjukanIzin: document.getElementById("formAjukanIzin"),
+        jenisIzin: document.getElementById("jenisIzin"),
+        tanggalIzin: document.getElementById("tanggalIzin"),
+        keteranganIzin: document.getElementById("keteranganIzin"),
+        tbodyDaftarIzin: document.getElementById("tbodyDaftarIzin"),
         sourceLabel: document.getElementById("sourceLabel"),
         btnPengaturanUrl: document.getElementById("btnPengaturanUrl"),
         urlModal: document.getElementById("urlModal"),
@@ -557,8 +790,7 @@
         try {
           const val = localStorage.getItem(key);
           return val !== null ? val : fallback;
-        } catch (err) {
-          console.warn("Storage tidak tersedia:", err);
+        } catch {
           return fallback;
         }
       }
@@ -571,8 +803,7 @@
             localStorage.removeItem(key);
           }
           return true;
-        } catch (err) {
-          console.warn("Gagal menyimpan ke storage:", err);
+        } catch {
           return false;
         }
       }
@@ -593,13 +824,21 @@
       }
 
       function isValidUrl(raw) {
-        if (!raw) return true; // Kosong diizinkan untuk mode lokal/demo
+        if (!raw) return true;
         try {
           const parsed = new URL(raw);
           return parsed.protocol === "https:" || parsed.protocol === "http:";
         } catch {
           return false;
         }
+      }
+
+      function escapeHtml(str) {
+        return String(str ?? "")
+          .replace(/&/g, "&amp;")
+          .replace(/</g, "&lt;")
+          .replace(/>/g, "&gt;")
+          .replace(/"/g, "&quot;");
       }
 
       function setStatus(message, type = "normal", showRetry = false) {
@@ -629,23 +868,11 @@
       function populateNameDatalist(users) {
         if (!els.datalistNama) return;
         const uniqueNames = Array.from(
-          new Set(
-            (users || [])
-              .map((u) => (u.nama || "").trim())
-              .filter(Boolean)
-          )
+          new Set((users || []).map((u) => (u.nama || "").trim()).filter(Boolean))
         );
         els.datalistNama.innerHTML = uniqueNames
           .map((name) => `<option value="${escapeHtml(name)}"></option>`)
           .join("");
-      }
-
-      function escapeHtml(str) {
-        return String(str)
-          .replace(/&/g, "&amp;")
-          .replace(/</g, "&lt;")
-          .replace(/>/g, "&gt;")
-          .replace(/"/g, "&quot;");
       }
 
       function normalizeUserRecords(rawPayload) {
@@ -708,7 +935,6 @@
           return;
         }
 
-        state.isLoading = true;
         setStatus("Memuat data...", "normal", false);
 
         const controller = new AbortController();
@@ -760,8 +986,211 @@
           }
         } finally {
           clearTimeout(timer);
-          state.isLoading = false;
         }
+      }
+
+      // =========================================================================
+      // ATURAN PERSETUJUAN ATASAN & PENGUNCIAN TOMBOL BATAL / HAPUS
+      // Tombol Batal & Hapus HANYA aktif jika belum disetujui atasan
+      // (SV, CSV, MGA, HRD, atau status akhir Disetujui/Ditolak/Dibatalkan).
+      // =========================================================================
+      function isApprovedFlag(val) {
+        if (val === true) return true;
+        const s = String(val ?? "").trim().toLowerCase();
+        return (
+          s === "true" ||
+          s === "ya" ||
+          s === "yes" ||
+          s === "disetujui" ||
+          s === "approved" ||
+          s === "acc" ||
+          s.startsWith("disetujui") ||
+          s.startsWith("approved")
+        );
+      }
+
+      function hasAnySupervisorApproval(izin) {
+        if (!izin || typeof izin !== "object") return true;
+        const fields = [
+          izin.acc_sv,
+          izin.sv_approved,
+          izin.status_sv,
+          izin.acc_csv,
+          izin.csv_approved,
+          izin.status_csv,
+          izin.acc_mga,
+          izin.mga_approved,
+          izin.status_mga,
+          izin.acc_hrd,
+          izin.hrd_approved,
+          izin.status_hrd,
+          izin.approved_by,
+          izin.disetujui_oleh
+        ];
+        return fields.some(isApprovedFlag);
+      }
+
+      function canCancelOrDeleteIzin(izin) {
+        if (!izin || typeof izin !== "object") return false;
+
+        const statusNorm = String(izin.status ?? izin.status_izin ?? "")
+          .trim()
+          .toLowerCase();
+
+        const lockedStatuses = [
+          "disetujui",
+          "approved",
+          "acc",
+          "ditolak",
+          "rejected",
+          "dibatalkan",
+          "batal",
+          "canceled",
+          "cancelled"
+        ];
+
+        if (
+          lockedStatuses.includes(statusNorm) ||
+          statusNorm.startsWith("disetujui") ||
+          statusNorm.startsWith("approved")
+        ) {
+          return false;
+        }
+
+        if (hasAnySupervisorApproval(izin)) {
+          return false;
+        }
+
+        return true;
+      }
+
+      function formatApprovalSummary(izin) {
+        const steps = [];
+        if (isApprovedFlag(izin.acc_sv ?? izin.status_sv)) steps.push("SV");
+        if (isApprovedFlag(izin.acc_csv ?? izin.status_csv)) steps.push("CSV");
+        if (isApprovedFlag(izin.acc_mga ?? izin.status_mga)) steps.push("MGA");
+        if (isApprovedFlag(izin.acc_hrd ?? izin.status_hrd)) steps.push("HRD");
+
+        if (steps.length === 0) {
+          return '<span class="badge badge-pending">Belum ACC Atasan</span>';
+        }
+        return `<span class="badge badge-approved">ACC: ${steps.join(" → ")}</span>`;
+      }
+
+      function formatStatusBadge(izin) {
+        const statusText = izin.status || "Menunggu Persetujuan";
+        const lower = statusText.toLowerCase();
+
+        if (lower.includes("batal") || lower.includes("cancel")) {
+          return `<span class="badge badge-cancelled">${escapeHtml(statusText)}</span>`;
+        }
+        if (lower.includes("setuju") || lower.includes("approv") || hasAnySupervisorApproval(izin)) {
+          return `<span class="badge badge-approved">${escapeHtml(statusText)}</span>`;
+        }
+        return `<span class="badge badge-pending">${escapeHtml(statusText)}</span>`;
+      }
+
+      function renderDaftarIzin() {
+        if (!els.tbodyDaftarIzin) return;
+
+        if (!state.izinList.length) {
+          els.tbodyDaftarIzin.innerHTML = `
+            <tr>
+              <td colspan="5" style="text-align:center; color:#64748b; padding:18px;">
+                Belum ada data pengajuan izin.
+              </td>
+            </tr>
+          `;
+          return;
+        }
+
+        els.tbodyDaftarIzin.innerHTML = state.izinList
+          .map((izin) => {
+            const allowed = canCancelOrDeleteIzin(izin);
+            const disabledAttr = allowed ? "" : 'disabled aria-disabled="true"';
+            const lockedClass = allowed ? "" : "is-locked";
+            const titleAttr = allowed
+              ? ""
+              : 'title="Terkunci karena sudah disetujui atasan (SV / CSV / seterusnya)"';
+
+            return `
+              <tr data-id="${escapeHtml(izin.id)}">
+                <td>
+                  <strong>${escapeHtml(izin.pemohon)}</strong><br />
+                  <span style="font-size:11.5px; color:#64748b;">${escapeHtml(izin.bagian || "-")}</span>
+                </td>
+                <td>
+                  <strong>${escapeHtml(izin.jenis)}</strong> (${escapeHtml(izin.tanggal)})<br />
+                  <span style="font-size:11.5px; color:#64748b;">${escapeHtml(izin.keterangan)}</span>
+                </td>
+                <td>${formatApprovalSummary(izin)}</td>
+                <td>${formatStatusBadge(izin)}</td>
+                <td>
+                  <div class="action-group">
+                    <button
+                      type="button"
+                      class="btn-aksi btn-batal ${lockedClass}"
+                      data-action="batal"
+                      data-id="${escapeHtml(izin.id)}"
+                      ${disabledAttr}
+                      ${titleAttr}
+                    >
+                      Batal
+                    </button>
+                    <button
+                      type="button"
+                      class="btn-aksi btn-hapus ${lockedClass}"
+                      data-action="hapus"
+                      data-id="${escapeHtml(izin.id)}"
+                      ${disabledAttr}
+                      ${titleAttr}
+                    >
+                      Hapus
+                    </button>
+                  </div>
+                </td>
+              </tr>
+            `;
+          })
+          .join("");
+      }
+
+      function batalIzinById(id) {
+        const izin = state.izinList.find((item) => String(item.id) === String(id));
+        if (!izin) return;
+
+        // Penjaga logika: pastikan tidak bisa dibatalkan jika sudah disetujui atasan
+        if (!canCancelOrDeleteIzin(izin)) {
+          showFeedback(
+            `Pengajuan ${izin.id} sudah disetujui atasan (SV/CSV/seterusnya), tombol Batal tidak aktif.`,
+            "error"
+          );
+          renderDaftarIzin();
+          return;
+        }
+
+        izin.status = "Dibatalkan";
+        showFeedback(`Pengajuan izin ${izin.id} berhasil dibatalkan.`, "success");
+        renderDaftarIzin();
+      }
+
+      function hapusIzinById(id) {
+        const izin = state.izinList.find((item) => String(item.id) === String(id));
+        if (!izin) return;
+
+        // Penjaga logika: pastikan tidak bisa dihapus jika sudah disetujui atasan
+        if (!canCancelOrDeleteIzin(izin)) {
+          showFeedback(
+            `Pengajuan ${izin.id} sudah disetujui atasan (SV/CSV/seterusnya), tombol Hapus tidak aktif.`,
+            "error"
+          );
+          renderDaftarIzin();
+          return;
+        }
+
+        state.izinList = state.izinList.filter((item) => String(item.id) !== String(id));
+        showFeedback(`Pengajuan izin ${izin.id} berhasil dihapus.`, "success");
+        renderDaftarIzin();
       }
 
       // Modal Pengaturan URL
@@ -851,34 +1280,89 @@
           return;
         }
 
-        showFeedback(`Login berhasil sebagai ${matchedUser.role}.`, "success");
-        els.loginForm.style.display = "none";
-        if (els.sessionTitle && els.sessionDetail && els.sessionPanel) {
-          els.sessionTitle.textContent = `Selamat datang, ${matchedUser.nama}`;
-          els.sessionDetail.textContent = `Role: ${matchedUser.role}${matchedUser.bagian ? ` • Bagian: ${matchedUser.bagian}` : ""} • Sumber: ${getSheetLabel()}`;
-          els.sessionPanel.classList.add("active");
+        state.currentUser = matchedUser;
+        els.loginSection.style.display = "none";
+        els.appCard.classList.add("wide");
+        els.sessionTitle.textContent = `Selamat datang, ${matchedUser.nama}`;
+        els.sessionDetail.textContent = `Role: ${matchedUser.role}${
+          matchedUser.bagian ? ` • Bagian: ${matchedUser.bagian}` : ""
+        } • Sumber: ${getSheetLabel()}`;
+        els.sessionPanel.classList.add("active");
+
+        if (els.tanggalIzin && !els.tanggalIzin.value) {
+          els.tanggalIzin.value = new Date().toISOString().slice(0, 10);
         }
+
+        renderDaftarIzin();
       }
 
       function handleLogout() {
-        if (els.sessionPanel) els.sessionPanel.classList.remove("active");
-        if (els.loginForm) {
-          els.loginForm.style.display = "block";
-          els.loginForm.reset();
+        state.currentUser = null;
+        els.sessionPanel?.classList.remove("active");
+        els.appCard?.classList.remove("wide");
+        if (els.loginSection) {
+          els.loginSection.style.display = "block";
         }
+        els.loginForm?.reset();
         clearFeedback();
         loadSpreadsheetData(false);
       }
 
-      // Event delegation di level document agar tombol "Pengaturan URL" selalu merespons
+      function handleAjukanIzin(event) {
+        event.preventDefault();
+        if (!state.currentUser) return;
+
+        const jenis = els.jenisIzin?.value || "Sakit";
+        const tanggal = els.tanggalIzin?.value || "";
+        const keterangan = (els.keteranganIzin?.value || "").trim();
+
+        if (!tanggal || !keterangan) {
+          showFeedback("Lengkapi tanggal dan keterangan izin terlebih dahulu.", "error");
+          return;
+        }
+
+        const newItem = {
+          id: `IZ-${String(state.izinList.length + 1).padStart(3, "0")}-${Date.now().toString().slice(-3)}`,
+          pemohon: state.currentUser.nama,
+          bagian: state.currentUser.bagian || state.currentUser.role,
+          jenis,
+          tanggal,
+          keterangan,
+          status: "Menunggu Persetujuan",
+          acc_sv: false,
+          acc_csv: false,
+          acc_mga: false,
+          acc_hrd: false
+        };
+
+        state.izinList.unshift(newItem);
+        if (els.keteranganIzin) els.keteranganIzin.value = "";
+        showFeedback(`Pengajuan ${newItem.id} ditambahkan (tombol Batal & Hapus aktif selama belum ACC atasan).`, "success");
+        renderDaftarIzin();
+      }
+
+      // Event delegation untuk Pengaturan URL & aksi tabel Batal/Hapus
       document.addEventListener(
         "click",
         (e) => {
-          const target = e.target.closest("#btnPengaturanUrl, .btn-url-settings, [data-action='pengaturan-url']");
-          if (target) {
+          const urlTrigger = e.target.closest("#btnPengaturanUrl, .btn-url-settings, [data-action='pengaturan-url']");
+          if (urlTrigger) {
             e.preventDefault();
             e.stopPropagation();
             openUrlModal();
+            return;
+          }
+
+          const actionBtn = e.target.closest(".btn-aksi[data-action][data-id]");
+          if (actionBtn) {
+            if (actionBtn.disabled || actionBtn.classList.contains("is-locked")) {
+              e.preventDefault();
+              return;
+            }
+            const action = actionBtn.dataset.action;
+            const id = actionBtn.dataset.id;
+            if (action === "batal") batalIzinById(id);
+            if (action === "hapus") hapusIzinById(id);
           }
         },
         true
@@ -896,11 +1380,11 @@
         });
 
         els.loginForm?.addEventListener("submit", handleLoginSubmit);
+        els.formAjukanIzin?.addEventListener("submit", handleAjukanIzin);
         els.btnMuatUlang?.addEventListener("click", () => loadSpreadsheetData(true));
         els.btnLogout?.addEventListener("click", handleLogout);
 
         els.btnBatalUrl?.addEventListener("click", closeUrlModal);
-
         els.urlModal?.addEventListener("click", (e) => {
           if (e.target === els.urlModal) closeUrlModal();
         });
