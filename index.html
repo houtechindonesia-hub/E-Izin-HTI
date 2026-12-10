@@ -721,15 +721,36 @@ function normalizeRequest(r) {
   };
 }
 
+// ==================== BAGIAN / MULTI-BACKUP HELPER ====================
+function parseDepartmentList(deptValue) {
+  const raw = String(deptValue || '').trim().toLowerCase();
+  if (!raw || raw === '-') return [];
+  return raw
+    .split(/[,;/|]+/)
+    .map(part => part.replace(/\s+/g, ' ').trim())
+    .filter(Boolean);
+}
+
+function departmentMatches(requestDept, approverDept) {
+  const reqTokens = parseDepartmentList(requestDept);
+  const appTokens = parseDepartmentList(approverDept);
+  if (reqTokens.length === 0 || appTokens.length === 0) return false;
+
+  return appTokens.some(appToken =>
+    reqTokens.some(reqToken =>
+      reqToken === appToken ||
+      reqToken.replace(/\s+/g, '') === appToken.replace(/\s+/g, '')
+    )
+  );
+}
+
 // ==================== ROLE & HAK AKSES ====================
 function getAvailableStagesForDepartment(deptName) {
-  const targetDept = String(deptName || '').trim().toLowerCase();
   const stagesInDept = new Set();
 
   if (Array.isArray(cachedEmployees) && cachedEmployees.length > 0) {
     cachedEmployees.forEach(u => {
-      const uDept = String(u.BAGIAN || '').trim().toLowerCase();
-      if (targetDept && uDept === targetDept) {
+      if (departmentMatches(deptName, u.BAGIAN)) {
         const roles = getEffectiveRolesForEmployee(u.HAK_AKSES, u.JABATAN);
         roles.forEach(r => {
           if (r === 'SV' || r === 'CSV' || r === 'MGA' || r === 'Admin') {
@@ -1074,15 +1095,26 @@ function renderData() {
   if (!currentUser) return;
 
   if (currentUser.role === 'Karyawan') {
-    const body = document.getElementById('empHistoryBody');
-    const empty = document.getElementById('empEmpty');
-    const empSearch = (document.getElementById('empSearchInput')?.value || '').trim().toLowerCase();
-    const mine = leaveRequests.filter(r => {
-      const isOwner = String(r.employeeId || r.fullName || '').trim().toLowerCase() === currentUser.name.toLowerCase();
-      if (!isOwner) return false;
-      if (!empSearch) return true;
-      return [r.ticketId, r.leaveType, r.statusAkhir, r.startDate, r.endDate, r.reason]
-        .some(v => String(v || '').toLowerCase().includes(empSearch));
+    const approverDept = String(currentUser.department || '').trim();
+
+    const list = leaveRequests.filter(r => {
+      const st = String(r.statusAkhir || '').trim();
+      const stLower = st.toLowerCase();
+      const isFinalized = stLower === 'disetujui' || stLower === 'ditolak';
+      const reqDeptRaw = String(r.department || '').trim();
+
+      if (currentUser.role !== 'Admin') {
+        if (!approverDept || approverDept === '-' || !departmentMatches(reqDeptRaw, approverDept)) {
+          return false;
+        }
+        if (isFinalized) return false;
+      } else {
+        if (isFinalized) return false;
+      }
+
+      if (!searchVal) return true;
+      return [r.ticketId, r.fullName, r.department, r.leaveType, r.startDate, r.endDate]
+        .some(v => String(v || '').toLowerCase().includes(searchVal));
     });
     if (!mine.length) { body.innerHTML = ''; empty.classList.remove('hidden'); return; }
     empty.classList.add('hidden');
