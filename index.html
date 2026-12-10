@@ -425,11 +425,18 @@
               <p class="text-xs text-slate-500">Rekap seluruh pengajuan izin/cuti karyawan lintas bagian (disetujui, diproses, maupun ditolak).</p>
             </div>
             <div class="flex items-center gap-2 flex-wrap">
+              <button type="button" onclick="downloadHrdLogCsv()" class="px-3 py-1.5 rounded-xl bg-emerald-50 hover:bg-emerald-100 text-emerald-700 border border-emerald-200 text-xs font-semibold inline-flex items-center gap-1 transition-colors">
+                <i data-lucide="file-spreadsheet" class="w-3.5 h-3.5"></i> Download CSV
+              </button>
+              <button type="button" onclick="downloadHrdLogPdf()" class="px-3 py-1.5 rounded-xl bg-rose-50 hover:bg-rose-100 text-rose-700 border border-rose-200 text-xs font-semibold inline-flex items-center gap-1 transition-colors">
+                <i data-lucide="file-text" class="w-3.5 h-3.5"></i> Download PDF
+              </button>
               <select id="hrdLogStatusFilter" onchange="renderHrdLeaveLog()" class="px-3 py-1.5 rounded-xl border border-slate-200 text-xs focus:outline-none focus:border-[#00856F]">
                 <option value="ALL">Semua Status</option>
                 <option value="Disetujui">Disetujui</option>
                 <option value="Menunggu">Menunggu / Diproses</option>
                 <option value="Ditolak">Ditolak</option>
+                <option value="Dibatalkan">Dibatalkan</option>
               </select>
               <input id="hrdLogSearch" type="text" oninput="renderHrdLeaveLog()" placeholder="Cari nama / bagian / jenis..." class="px-3 py-1.5 rounded-xl border border-slate-200 text-xs focus:outline-none focus:border-[#00856F]" />
               <button type="button" onclick="syncAllData(true)" class="text-xs font-semibold text-[#00856F] hover:underline flex items-center gap-1">
@@ -477,7 +484,13 @@
             <div class="text-xs text-slate-500">
               Tahun aktif: <span id="cutiYearLabel" class="font-bold text-slate-700">2026</span> • Dihitung otomatis dari pengajuan <b>Cuti Tahunan</b> yang berstatus <b>Disetujui</b>.
             </div>
-            <div class="flex items-center gap-2">
+            <div class="flex items-center gap-2 flex-wrap">
+              <button type="button" onclick="downloadHrdCutiCsv()" class="px-3 py-1.5 rounded-xl bg-emerald-50 hover:bg-emerald-100 text-emerald-700 border border-emerald-200 text-xs font-semibold inline-flex items-center gap-1 transition-colors">
+                <i data-lucide="file-spreadsheet" class="w-3.5 h-3.5"></i> CSV Cuti
+              </button>
+              <button type="button" onclick="downloadHrdCutiPdf()" class="px-3 py-1.5 rounded-xl bg-rose-50 hover:bg-rose-100 text-rose-700 border border-rose-200 text-xs font-semibold inline-flex items-center gap-1 transition-colors">
+                <i data-lucide="file-text" class="w-3.5 h-3.5"></i> PDF Cuti
+              </button>
               <input id="hrdCutiSearch" type="text" oninput="renderHrdLeaveBalances()" placeholder="Cari nama / bagian / devisi..." class="px-3 py-1.5 rounded-xl border border-slate-200 text-xs focus:outline-none focus:border-[#00856F]" />
               <button type="button" onclick="resetCustomQuotas()" class="px-2.5 py-1.5 rounded-xl border border-slate-200 text-[11px] font-semibold text-slate-600 hover:bg-slate-100">Reset Override Individu</button>
             </div>
@@ -1147,7 +1160,8 @@ function statusBadge(status) {
     'Menunggu CSV': 'bg-blue-100 text-blue-700 border-blue-200',
     'Menunggu HRD': 'bg-indigo-100 text-indigo-700 border-indigo-200',
     'Disetujui': 'bg-emerald-100 text-emerald-700 border-emerald-200',
-    'Ditolak': 'bg-rose-100 text-rose-700 border-rose-200'
+    'Ditolak': 'bg-rose-100 text-rose-700 border-rose-200',
+    'Dibatalkan': 'bg-slate-200 text-slate-700 border-slate-300'
   };
   const cls = map[status] || 'bg-slate-100 text-slate-700 border-slate-200';
   return `<span class="inline-flex items-center px-2 py-0.5 rounded-full text-[11px] font-semibold border ${cls}">${escapeHtml(status)}</span>`;
@@ -1218,6 +1232,8 @@ function renderData() {
             <td class="py-2 px-2 text-right space-x-1">
               <button onclick="openDetailModal('${escapeHtml(r.ticketId)}')" class="px-2.5 py-1 border border-slate-200 hover:bg-slate-100 rounded-lg text-xs font-medium">Detail</button>
               ${r.statusAkhir === 'Disetujui' ? `<button onclick="printLeaveSlip('${escapeHtml(r.ticketId)}')" class="px-2.5 py-1 bg-emerald-50 text-emerald-700 border border-emerald-200 hover:bg-emerald-100 rounded-lg text-xs font-medium">Cetak</button>` : ''}
+              ${!['Disetujui', 'Ditolak', 'Dibatalkan'].includes(String(r.statusAkhir || '').trim()) ? `<button onclick="cancelOwnRequest('${escapeHtml(r.ticketId)}')" class="px-2.5 py-1 bg-amber-50 text-amber-700 border border-amber-200 hover:bg-amber-100 rounded-lg text-xs font-medium">Cancel</button>` : ''}
+              <button onclick="deleteOwnRequest('${escapeHtml(r.ticketId)}')" class="px-2.5 py-1 bg-rose-50 text-rose-700 border border-rose-200 hover:bg-rose-100 rounded-lg text-xs font-medium">Delete</button>
             </td>
           </tr>`).join('');
       }
@@ -1890,6 +1906,262 @@ Pastikan:
 1. Apps Script sudah di-Deploy (New version) dengan Who has access = Anyone.
 2. doGet(e) mendukung ?action=getEmployees dan JSONP (callback).`;
   }
+};
+
+
+// ==================== CANCEL & DELETE RECORD PENGAJUAN ====================
+window.cancelOwnRequest = async function(ticketId) {
+  const idx = leaveRequests.findIndex(x => x.ticketId === ticketId);
+  if (idx < 0) return;
+  const r = leaveRequests[idx];
+  if (!confirm(`Batalkan pengajuan izin/cuti ${ticketId} (${r.leaveType})?`)) return;
+
+  r.statusAkhir = 'Dibatalkan';
+  r.action = 'cancelRequest';
+  r.updatedAt = new Date().toISOString();
+  leaveRequests[idx] = r;
+
+  saveLocalRequestsToStorage(leaveRequests);
+  await syncToSpreadsheet(r);
+  showToast(`Pengajuan ${ticketId} dibatalkan (status Dibatalkan).`, 'info');
+  renderData();
+};
+
+window.deleteOwnRequest = async function(ticketId) {
+  const idx = leaveRequests.findIndex(x => x.ticketId === ticketId);
+  if (idx < 0) return;
+  const r = leaveRequests[idx];
+  if (!confirm(`Hapus permanen record pengajuan ${ticketId} (${r.leaveType}) karena salah input?`)) return;
+
+  leaveRequests.splice(idx, 1);
+  saveLocalRequestsToStorage(leaveRequests);
+
+  const webhookUrl = getSpreadsheetWebhookUrl();
+  if (webhookUrl) {
+    try {
+      setSyncStatus('syncing', 'Menghapus...');
+      await fetch(webhookUrl, {
+        method: 'POST',
+        mode: 'no-cors',
+        headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+        body: JSON.stringify({
+          action: 'deleteRequest',
+          sheetName: 'Data_Izin_HTI',
+          ticketId: r.ticketId,
+          'No Tiket': r.ticketId,
+          fullName: r.fullName,
+          startDate: r.startDate,
+          leaveType: r.leaveType
+        })
+      });
+      setSyncStatus('ok', 'Tersinkron');
+    } catch (_) {
+      setSyncStatus('error', 'Lokal Aktif');
+    }
+  }
+
+  showToast(`Record ${ticketId} dihapus.`, 'success');
+  renderData();
+};
+
+// ==================== DOWNLOAD CSV & PDF (HRD) ====================
+function csvCell(v) {
+  const s = String(v ?? '').replace(/"/g, '""');
+  return `"${s}"`;
+}
+
+function triggerCsvDownload(filename, headers, rows) {
+  const lines = [
+    headers.map(csvCell).join(','),
+    ...rows.map(row => row.map(csvCell).join(','))
+  ];
+  const blob = new Blob(['﻿' + lines.join('
+')], { type: 'text/csv;charset=utf-8;' });
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement('a');
+  a.href = url;
+  a.download = filename;
+  document.body.appendChild(a);
+  a.click();
+  document.body.removeChild(a);
+  setTimeout(() => URL.revokeObjectURL(url), 1000);
+}
+
+function openPrintReport(titleHtml, subtitleHtml, tableHtml) {
+  const printArea = document.getElementById('printArea');
+  if (!printArea) return;
+  printArea.innerHTML = `
+    <div style="padding:20px;font-family:Inter,sans-serif;color:#0f172a;">
+      <div style="border-bottom:2px solid #00856F;padding-bottom:8px;margin-bottom:14px;">
+        <h2 style="margin:0;font-size:17px;font-weight:800;">${titleHtml}</h2>
+        <p style="margin:3px 0 0;font-size:11px;color:#475569;">${subtitleHtml}</p>
+      </div>
+      ${tableHtml}
+    </div>
+  `;
+  window.print();
+}
+
+function getFilteredHrdLogRows() {
+  const statusFilter = document.getElementById('hrdLogStatusFilter')?.value || 'ALL';
+  const searchVal = (document.getElementById('hrdLogSearch')?.value || '').trim().toLowerCase();
+  return leaveRequests.filter(r => {
+    const st = String(r.statusAkhir || '').trim();
+    if (statusFilter === 'Disetujui' && st !== 'Disetujui') return false;
+    if (statusFilter === 'Ditolak' && st !== 'Ditolak') return false;
+    if (statusFilter === 'Dibatalkan' && st !== 'Dibatalkan') return false;
+    if (statusFilter === 'Menunggu' && ['Disetujui', 'Ditolak', 'Dibatalkan'].includes(st)) return false;
+    if (!searchVal) return true;
+    return [r.ticketId, r.fullName, r.department, r.divisiDetail, r.leaveType, r.statusAkhir, r.reason]
+      .some(v => String(v || '').toLowerCase().includes(searchVal));
+  });
+}
+
+window.downloadHrdLogCsv = function() {
+  const rows = getFilteredHrdLogRows();
+  if (!rows.length) {
+    showToast('Tidak ada data izin/cuti untuk diunduh.', 'info');
+    return;
+  }
+  const headers = ['No Tiket', 'Nama Lengkap', 'Bagian', 'Divisi', 'Jabatan', 'Jenis Izin', 'Tgl Mulai', 'Tgl Selesai', 'Durasi (Hari)', 'Jam', 'Status Akhir', 'Alasan'];
+  const dataRows = rows.map(r => [
+    r.ticketId, r.fullName, r.department, r.divisiDetail, r.position, r.leaveType,
+    r.startDate, r.endDate, r.durationDays || 0, r.timeRange || '-', r.statusAkhir, r.reason
+  ]);
+  triggerCsvDownload(`Rekap_Izin_Cuti_HTI_${new Date().toISOString().slice(0, 10)}.csv`, headers, dataRows);
+  showToast(`CSV berhasil diunduh (${rows.length} baris).`, 'success');
+};
+
+window.downloadHrdLogPdf = function() {
+  const rows = getFilteredHrdLogRows();
+  if (!rows.length) {
+    showToast('Tidak ada data izin/cuti untuk dicetak ke PDF.', 'info');
+    return;
+  }
+  const bodyRows = rows.map(r => `
+    <tr>
+      <td style="border:1px solid #cbd5e1;padding:6px;font-family:monospace;font-size:10px;">${escapeHtml(r.ticketId)}</td>
+      <td style="border:1px solid #cbd5e1;padding:6px;font-size:11px;font-weight:600;">${escapeHtml(r.fullName)}</td>
+      <td style="border:1px solid #cbd5e1;padding:6px;font-size:11px;">${escapeHtml(r.department || '-')} / ${escapeHtml(r.divisiDetail || '-')}</td>
+      <td style="border:1px solid #cbd5e1;padding:6px;font-size:11px;">${escapeHtml(r.leaveType)}</td>
+      <td style="border:1px solid #cbd5e1;padding:6px;font-size:11px;">${formatDateRange(r)}</td>
+      <td style="border:1px solid #cbd5e1;padding:6px;font-size:11px;text-align:center;">${escapeHtml(r.durationDays || 0)} hr</td>
+      <td style="border:1px solid #cbd5e1;padding:6px;font-size:11px;">${escapeHtml(r.statusAkhir)}</td>
+    </tr>
+  `).join('');
+
+  openPrintReport(
+    'REKAP DATA IZIN & CUTI KARYAWAN — PT HOUTECH INDONESIA',
+    `Dicetak pada: ${new Date().toLocaleString('id-ID')} • Total: ${rows.length} data`,
+    `<table style="width:100%;border-collapse:collapse;">
+      <thead>
+        <tr style="background:#f1f5f9;font-size:10px;text-transform:uppercase;">
+          <th style="border:1px solid #cbd5e1;padding:6px;text-align:left;">Tiket</th>
+          <th style="border:1px solid #cbd5e1;padding:6px;text-align:left;">Nama</th>
+          <th style="border:1px solid #cbd5e1;padding:6px;text-align:left;">Bagian / Divisi</th>
+          <th style="border:1px solid #cbd5e1;padding:6px;text-align:left;">Jenis</th>
+          <th style="border:1px solid #cbd5e1;padding:6px;text-align:left;">Tanggal</th>
+          <th style="border:1px solid #cbd5e1;padding:6px;text-align:center;">Durasi</th>
+          <th style="border:1px solid #cbd5e1;padding:6px;text-align:left;">Status</th>
+        </tr>
+      </thead>
+      <tbody>${bodyRows}</tbody>
+    </table>`
+  );
+};
+
+function getHrdQuotaRows() {
+  const defaultQuota = getDefaultAnnualQuota();
+  const customQuotas = getCustomQuotas();
+  const activeYear = String(new Date().getFullYear());
+  const searchVal = (document.getElementById('hrdCutiSearch')?.value || '').trim().toLowerCase();
+
+  const usedByName = {};
+  leaveRequests.forEach(r => {
+    const lt = String(r.leaveType || '').trim().toLowerCase();
+    const st = String(r.statusAkhir || '').trim().toLowerCase();
+    if (!lt.includes('cuti')) return;
+    if (!(st === 'disetujui' || st.includes('disetujui') || st.includes('acc'))) return;
+    const dateStr = String(r.startDate || r.createdAt || '').trim();
+    const isoMatch = dateStr.match(/^(\d{4})[-/]/);
+    const dmyMatch = dateStr.match(/(\d{2})[-/](\d{2})[-/](\d{4})/);
+    const yearFound = isoMatch ? isoMatch[1] : (dmyMatch ? dmyMatch[3] : null);
+    if (yearFound && yearFound !== activeYear) return;
+    const nameKey = String(r.fullName || r.employeeId || '').trim().toLowerCase();
+    if (!nameKey) return;
+    const days = Number(r.durationDays) > 0 ? Number(r.durationDays) : 1;
+    usedByName[nameKey] = (usedByName[nameKey] || 0) + days;
+  });
+
+  const mapEmployees = new Map();
+  (cachedEmployees || []).forEach(u => {
+    const n = String(u.NAMA || '').trim();
+    if (!n) return;
+    mapEmployees.set(n.toLowerCase(), { nama: n, bagian: u.BAGIAN || '-', divisi: u.DIVISI || u.BAGIAN || '-' });
+  });
+  leaveRequests.forEach(r => {
+    const n = String(r.fullName || '').trim();
+    if (!n) return;
+    const k = n.toLowerCase();
+    if (!mapEmployees.has(k)) {
+      mapEmployees.set(k, { nama: n, bagian: r.department || '-', divisi: r.divisiDetail || r.department || '-' });
+    }
+  });
+
+  return Array.from(mapEmployees.values())
+    .filter(emp => !searchVal || [emp.nama, emp.bagian, emp.divisi].some(v => String(v || '').toLowerCase().includes(searchVal)))
+    .map(emp => {
+      const quota = customQuotas[emp.nama] !== undefined ? Number(customQuotas[emp.nama]) : defaultQuota;
+      const used = usedByName[emp.nama.toLowerCase()] || 0;
+      const remaining = quota - used;
+      return { ...emp, quota, used, remaining };
+    });
+}
+
+window.downloadHrdCutiCsv = function() {
+  const rows = getHrdQuotaRows();
+  if (!rows.length) {
+    showToast('Tidak ada data sisa cuti untuk diunduh.', 'info');
+    return;
+  }
+  const headers = ['Nama Karyawan', 'Bagian', 'Divisi', 'Jatah Cuti / Thn', 'Cuti Terpakai', 'Sisa Cuti'];
+  const dataRows = rows.map(r => [r.nama, r.bagian, r.divisi, r.quota, r.used, r.remaining]);
+  triggerCsvDownload(`Sisa_Cuti_Tahunan_HTI_${new Date().toISOString().slice(0, 10)}.csv`, headers, dataRows);
+  showToast(`CSV sisa cuti berhasil diunduh (${rows.length} karyawan).`, 'success');
+};
+
+window.downloadHrdCutiPdf = function() {
+  const rows = getHrdQuotaRows();
+  if (!rows.length) {
+    showToast('Tidak ada data sisa cuti untuk dicetak ke PDF.', 'info');
+    return;
+  }
+  const bodyRows = rows.map(r => `
+    <tr>
+      <td style="border:1px solid #cbd5e1;padding:6px;font-size:11px;font-weight:600;">${escapeHtml(r.nama)}</td>
+      <td style="border:1px solid #cbd5e1;padding:6px;font-size:11px;">${escapeHtml(r.bagian)} / ${escapeHtml(r.divisi)}</td>
+      <td style="border:1px solid #cbd5e1;padding:6px;font-size:11px;text-align:center;">${escapeHtml(r.quota)} hr</td>
+      <td style="border:1px solid #cbd5e1;padding:6px;font-size:11px;text-align:center;">${escapeHtml(r.used)} hr</td>
+      <td style="border:1px solid #cbd5e1;padding:6px;font-size:11px;text-align:center;font-weight:700;">${escapeHtml(r.remaining)} hr</td>
+    </tr>
+  `).join('');
+
+  openPrintReport(
+    'LAPORAN SISA CUTI TAHUNAN KARYAWAN — PT HOUTECH INDONESIA',
+    `Tahun ${new Date().getFullYear()} • Dicetak pada: ${new Date().toLocaleString('id-ID')}`,
+    `<table style="width:100%;border-collapse:collapse;">
+      <thead>
+        <tr style="background:#f1f5f9;font-size:10px;text-transform:uppercase;">
+          <th style="border:1px solid #cbd5e1;padding:6px;text-align:left;">Nama Karyawan</th>
+          <th style="border:1px solid #cbd5e1;padding:6px;text-align:left;">Bagian / Divisi</th>
+          <th style="border:1px solid #cbd5e1;padding:6px;text-align:center;">Jatah / Thn</th>
+          <th style="border:1px solid #cbd5e1;padding:6px;text-align:center;">Terpakai</th>
+          <th style="border:1px solid #cbd5e1;padding:6px;text-align:center;">Sisa Cuti</th>
+        </tr>
+      </thead>
+      <tbody>${bodyRows}</tbody>
+    </table>`
+  );
 };
 
 // ==================== INIT ====================
