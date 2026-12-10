@@ -732,16 +732,16 @@ function normalizeEmployee(u) {
 
 function normalizeRequest(r) {
   return {
-    ticketId: String(pickField(r, ['ticketId', 'ticket_id', 'Tiket', 'TIKET', 'ID', 'id'], '')).trim(),
-    fullName: String(pickField(r, ['fullName', 'full_name', 'Nama', 'NAMA', 'Pemohon', 'pemohon'], '')).trim(),
-    employeeId: String(pickField(r, ['employeeId', 'employee_id', 'NIK', 'nik', 'Nama', 'NAMA'], '')).trim(),
+    ticketId: String(pickField(r, ['ticketId', 'ticket_id', 'No Tiket', 'No. Tiket', 'Tiket', 'TIKET', 'ID', 'id'], '')).trim(),
+    fullName: String(pickField(r, ['fullName', 'full_name', 'Nama Lengkap', 'Nama', 'NAMA', 'Pemohon', 'pemohon'], '')).trim(),
+    employeeId: String(pickField(r, ['employeeId', 'employee_id', 'NIK', 'nik', 'Nama Lengkap', 'Nama', 'NAMA'], '')).trim(),
     department: String(pickField(r, ['Bagian', 'BAGIAN', 'department', 'Devisi', 'DEVISI', 'Divisi', 'divisi'], '-')).trim(),
     divisiDetail: String(pickField(r, ['Devisi', 'DEVISI', 'devisi', 'Divisi', 'divisi', 'DIVISI', 'Bagian', 'BAGIAN'], '-')).trim(),
     position: String(pickField(r, ['position', 'Jabatan', 'jabatan', 'JABATAN'], '-')).trim(),
     leaveType: String(pickField(r, ['leaveType', 'leave_type', 'Jenis Izin', 'Jenis', 'jenis'], '-')).trim(),
-    startDate: String(pickField(r, ['startDate', 'start_date', 'Tanggal Mulai', 'Mulai', 'tanggal_mulai'], '')).trim(),
-    endDate: String(pickField(r, ['endDate', 'end_date', 'Tanggal Selesai', 'Selesai', 'tanggal_selesai'], '')).trim(),
-    durationDays: Number(pickField(r, ['durationDays', 'duration_days', 'Durasi', 'durasi'], 0)) || 0,
+    startDate: String(pickField(r, ['startDate', 'start_date', 'Tgl Mulai', 'Tanggal Mulai', 'Mulai', 'tanggal_mulai'], '')).trim(),
+    endDate: String(pickField(r, ['endDate', 'end_date', 'Tgl Selesai', 'Tanggal Selesai', 'Selesai', 'tanggal_selesai'], '')).trim(),
+    durationDays: Number(pickField(r, ['durationDays', 'duration_days', 'Durasi (Hari)', 'Durasi', 'durasi'], 0)) || 0,
     timeRange: String(pickField(r, ['timeRange', 'time_range', 'Jam', 'jam'], '-')).trim() || '-',
     reason: String(pickField(r, ['reason', 'Alasan', 'alasan', 'Keterangan', 'keterangan'], '')).trim(),
     statusSV: String(pickField(r, ['statusSV', 'status_sv', 'Status SV', 'SV'], 'Menunggu')).trim(),
@@ -1052,7 +1052,10 @@ function showApp() {
   fillEmployeeFormIdentity();
   applyRoleVisibility();
   safeRenderIcons();
-  syncAllData(false);
+  if (cachedEmployees.length === 0) {
+    loadEmployees(true).then(() => renderData());
+  }
+  syncAllData(currentUser.role !== 'Karyawan');
 }
 
 function applyRoleVisibility() {
@@ -1152,7 +1155,10 @@ function renderData() {
       const reqDeptRaw = String(r.department || '').trim();
 
       if (currentUser.role !== 'Admin') {
-        if (!approverDept || approverDept === '-' || !departmentMatches(reqDeptRaw, approverDept)) {
+        const reqDivRaw = String(r.divisiDetail || '').trim();
+        const matchesBagian = departmentMatches(reqDeptRaw, approverDept);
+        const matchesDivisi = departmentMatches(reqDivRaw, approverDept);
+        if (!approverDept || approverDept === '-' || (!matchesBagian && !matchesDivisi)) {
           return false;
         }
         if (isFinalized) return false;
@@ -1333,9 +1339,10 @@ window.syncAllData = async function(notify = false) {
         setSyncStatus('ok', 'Lokal Aktif');
         if (notify) showToast(`Data sheet kosong, menampilkan ${localList.length} data lokal.`, 'info');
       } else {
+        // Prioritaskan data terbaru dari Spreadsheet agar form persetujuan selalu membaca kondisi sheet
         const seenIds = new Set();
         const merged = [];
-        for (const item of [...localList, ...remoteList]) {
+        for (const item of [...remoteList, ...localList]) {
           const key = item.ticketId || `${item.fullName}_${item.startDate}_${item.leaveType}`;
           if (seenIds.has(key)) continue;
           seenIds.add(key);
@@ -1345,7 +1352,7 @@ window.syncAllData = async function(notify = false) {
         saveLocalRequestsToStorage(leaveRequests);
         renderData();
         setSyncStatus('ok', 'Online Aktif');
-        if (notify) showToast(`Data diperbarui (${leaveRequests.length} pengajuan).`, 'success');
+        if (notify) showToast(`Data diperbarui dari Sheet (${leaveRequests.length} pengajuan).`, 'success');
       }
     } else {
       leaveRequests = loadLocalRequests();
@@ -1596,8 +1603,31 @@ function renderHrdLeaveBalances() {
 }
 
 // ==================== DETAIL & APPROVAL ====================
-window.openDetailModal = function(docId) {
-  const r = leaveRequests.find(x => x.ticketId === docId);
+window.openDetailModal = async function(docId) {
+  let r = leaveRequests.find(x => x.ticketId === docId);
+  const webhookUrl = getSpreadsheetWebhookUrl();
+  if (webhookUrl) {
+    try {
+      const data = await fetchApiData(`${webhookUrl}?action=getRequests`);
+      const rawList = Array.isArray(data) ? data : (Array.isArray(data?.data) ? data.data : null);
+      if (Array.isArray(rawList)) {
+        const freshList = rawList.map(normalizeRequest).filter(item => item.ticketId || item.fullName);
+        if (freshList.length > 0) {
+          const seenIds = new Set();
+          const merged = [];
+          for (const item of [...freshList, ...leaveRequests]) {
+            const key = item.ticketId || `${item.fullName}_${item.startDate}_${item.leaveType}`;
+            if (seenIds.has(key)) continue;
+            seenIds.add(key);
+            merged.push(item);
+          }
+          leaveRequests = merged;
+          saveLocalRequestsToStorage(leaveRequests);
+          r = leaveRequests.find(x => x.ticketId === docId) || r;
+        }
+      }
+    } catch (_) {}
+  }
   if (!r) return;
 
   const field = (label, val) => `<div><p class="text-[11px] font-bold uppercase text-slate-500">${label}</p><div class="text-sm font-medium mt-0.5">${val || '-'}</div></div>`;
