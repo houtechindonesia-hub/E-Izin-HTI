@@ -4,6 +4,11 @@
 <meta charset="UTF-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1.0" />
 <title>e-Izin HTI — Sistem Perizinan Karyawan</title>
+<meta name="theme-color" content="#00856F" />
+<meta name="description" content="Aplikasi pengajuan cuti dan izin karyawan Hou-Tech Indonesia." />
+<link rel="manifest" href="./manifest.webmanifest" />
+<link rel="apple-touch-icon" href="./icon-192.png" />
+<link rel="icon" type="image/png" href="./icon-192.png" />
 <script src="https://cdn.tailwindcss.com"></script>
 <script src="https://unpkg.com/lucide@latest"></script>
 <link rel="preconnect" href="https://fonts.googleapis.com" />
@@ -28,7 +33,8 @@
         <i data-lucide="calendar-check" class="w-7 h-7 text-white"></i>
       </div>
       <h1 class="text-2xl font-extrabold text-slate-900">e-Izin HTI</h1>
-      <p class="text-xs text-slate-500 mt-1">Sistem Perizinan Berjenjang</p>
+      <p class="text-xs text-slate-500 mt-1">Sistem Perizinan Karyawan HTI</p>
+      <button type="button" id="installAppBtn" onclick="installEizinApp()" class="hidden mt-3 mx-auto px-4 py-2 rounded-xl bg-[#00856F] text-white text-xs font-bold">Instal Aplikasi e-Izin HTI</button>
     </div>
 
     <div class="flex items-center gap-2 my-4">
@@ -56,9 +62,8 @@
         <!-- KOLOM NAMA DENGAN AUTOCOMPLETE -->
         <div class="col-span-2 relative">
           <label class="block text-xs font-bold text-slate-700 mb-1">Nama Lengkap (Sesuai Sheet)</label>
-          <input id="loginName" required autocomplete="off" oninput="handleNameInput(this.value)" onkeydown="handleNameKeydown(event)" onfocus="handleNameFocus()" class="w-full px-3 py-2 rounded-xl border border-slate-300 text-sm focus:outline-none focus:border-[#00856F]" placeholder="Ketik nama (misal: Junaedi)..." />
-          <p id="autocompleteStatus" class="text-[10px] mt-1 text-slate-400">Memuat data...</p>
-          <ul id="nameSuggestions" class="absolute z-[9999] w-full mt-1 bg-white border border-slate-200 rounded-xl shadow-2xl max-h-60 overflow-y-auto hidden"></ul>
+          <input id="loginName" required autocomplete="username" class="w-full px-3 py-2 rounded-xl border border-slate-300 text-sm focus:outline-none focus:border-[#00856F]" placeholder="Masukkan nama lengkap" />
+          <p id="autocompleteStatus" class="text-[10px] mt-1 text-slate-400">Gunakan akun yang diberikan HRD.</p>
         </div>
 
         <div class="col-span-2">
@@ -644,6 +649,7 @@ const DEFAULT_SPREADSHEET_WEBHOOK_URL = 'https://script.google.com/macros/s/AKfy
 let currentUser = null;
 let leaveRequests = [];
 let cachedEmployees = [];
+let sharedSettings = { defaultAnnualQuota: 12, customQuotas: {} };
 let isFetchingEmployees = false;
 let jsonpCleanupFn = null;
 let activeSuggestionIndex = -1;
@@ -962,32 +968,25 @@ window.selectLoginRole = function(role) {
       ? 'role-opt-btn py-2 px-1.5 rounded-lg text-xs font-bold bg-[#00856F] text-white shadow-xs transition-all'
       : 'role-opt-btn py-2 px-1.5 rounded-lg text-xs font-bold text-slate-600 hover:bg-white/70 transition-all';
   });
-  const nameVal = document.getElementById('loginName')?.value || '';
-  if (nameVal) handleNameInput(nameVal);
 };
 
 // ==================== AUTOCOMPLETE ====================
 async function loadEmployees(force = false) {
+  if (!currentUser || !currentUser.token) return;
   if (!force && (cachedEmployees.length > 0 || isFetchingEmployees)) return;
   if (isFetchingEmployees) return;
   isFetchingEmployees = true;
   updateAutocompleteStatus('Memuat data karyawan...');
-
   try {
     const apiUrl = getSpreadsheetWebhookUrl();
-    const data = await fetchApiData(`${apiUrl}?action=getEmployees`);
+    const data = await fetchApiData(`${apiUrl}?action=getEmployees&token=${encodeURIComponent(currentUser.token)}`);
     const rawList = Array.isArray(data) ? data : (Array.isArray(data?.data) ? data.data : null);
-    if (Array.isArray(rawList)) {
-      cachedEmployees = rawList.map(normalizeEmployee).filter(u => u.NAMA);
-      updateAutocompleteStatus(`Data siap (${cachedEmployees.length} karyawan)`);
-    } else {
-      throw new Error(data?.error || data?.message || 'Endpoint belum mengembalikan daftar karyawan.');
-    }
+    if (!Array.isArray(rawList)) throw new Error(data?.error || 'Daftar karyawan tidak dapat dimuat.');
+    cachedEmployees = rawList.map(normalizeEmployee).filter(u => u.NAMA);
+    updateAutocompleteStatus(`Data karyawan siap (${cachedEmployees.length})`);
   } catch (error) {
-    updateAutocompleteStatus(`Gagal memuat (${error.message}). Klik kolom nama untuk coba lagi.`, true);
-  } finally {
-    isFetchingEmployees = false;
-  }
+    updateAutocompleteStatus(`Gagal memuat data karyawan: ${error.message}`, true);
+  } finally { isFetchingEmployees = false; }
 }
 
 function updateAutocompleteStatus(text, isError = false) {
@@ -1095,60 +1094,52 @@ window.cancelLogin = function() {
   document.getElementById('btnCancel').classList.add('hidden');
 };
 
+function postBridge(payload) {
+  return new Promise((resolve, reject) => {
+    const apiUrl = getSpreadsheetWebhookUrl();
+    const frameName = 'eizin_bridge_' + Date.now();
+    const iframe = document.createElement('iframe');
+    iframe.name = frameName; iframe.style.display = 'none';
+    const form = document.createElement('form');
+    form.method = 'POST'; form.action = apiUrl; form.target = frameName; form.style.display = 'none';
+    const fields = { bridge: '1', payload: JSON.stringify(payload) };
+    Object.keys(fields).forEach(key => { const input=document.createElement('input'); input.type='hidden'; input.name=key; input.value=fields[key]; form.appendChild(input); });
+    let done=false;
+    const cleanup=()=>{window.removeEventListener('message',onMessage);clearTimeout(timer);form.remove();iframe.remove();};
+    const onMessage=(event)=>{
+      if(event.source!==iframe.contentWindow || event.data?.channel!=='eizin-hti-bridge' || done) return;
+      done=true; cleanup();
+      const result=event.data.payload || {};
+      if(result.ok) resolve(result); else reject(new Error(result.error || 'Permintaan gagal.'));
+    };
+    const timer=setTimeout(()=>{if(done)return;done=true;cleanup();reject(new Error('Server tidak merespons. Periksa URL Apps Script dan deploy versi terbaru.'));},25000);
+    window.addEventListener('message',onMessage);
+    document.body.appendChild(iframe); document.body.appendChild(form); form.submit();
+  });
+}
+
 window.manualLogin = async function() {
   const nameInput = document.getElementById('loginName').value.trim();
-  const passwordInput = document.getElementById('loginPassword').value.trim();
+  const passwordInput = document.getElementById('loginPassword').value;
   const loginBtn = document.getElementById('btnLogin');
   const cancelBtn = document.getElementById('btnCancel');
-
   if (!nameInput || !passwordInput) { showToast('Nama dan Password wajib diisi.', 'error'); return; }
-
-  loginBtn.innerHTML = 'Memeriksa data...';
-  loginBtn.disabled = true;
-  cancelBtn.classList.remove('hidden');
-
+  loginBtn.innerHTML = 'Memeriksa akun...'; loginBtn.disabled = true; cancelBtn.classList.remove('hidden');
   try {
-    const apiUrl = getSpreadsheetWebhookUrl();
-    if (cachedEmployees.length === 0) {
-      const data = await fetchApiData(`${apiUrl}?action=getEmployees`);
-      const rawList = Array.isArray(data) ? data : (Array.isArray(data?.data) ? data.data : null);
-      if (!Array.isArray(rawList)) throw new Error(data?.error || 'Format data karyawan tidak valid.');
-      cachedEmployees = rawList.map(normalizeEmployee).filter(u => u.NAMA);
-    }
-
-    const user = cachedEmployees.find(u => String(u['NAMA']).trim().toLowerCase() === nameInput.toLowerCase());
-    if (!user) throw new Error('Nama tidak ditemukan.');
-    if (String(user['PASSWORD']).trim() !== passwordInput) throw new Error('Password salah.');
-
     const chosenRole = (document.getElementById('loginRole')?.value || 'Karyawan').trim();
-    if (!canUseLoginRole(user, chosenRole)) {
-      const roleLabel = chosenRole === 'Admin' ? 'HRD' : chosenRole;
-      throw new Error(`Akun ${user['NAMA']} tidak memiliki hak akses untuk masuk sebagai ${roleLabel} (hak akses: ${formatRoleBadgeText(user)}).`);
-    }
-
-    currentUser = {
-      name: String(user['NAMA']).trim(),
-      employeeId: String(user['NAMA']).trim(),
-      department: user['BAGIAN'] || user['DIVISI'] || '-',
-      divisiDetail: user['DIVISI'] || user['BAGIAN'] || '-',
-      position: user['JABATAN'] || '-',
-      role: chosenRole,
-      allowedRoles: getEffectiveRolesForEmployee(user['HAK_AKSES'], user['JABATAN'])
-    };
-
+    const result = await postBridge({ action:'login', name:nameInput, password:passwordInput, role:chosenRole });
+    currentUser = Object.assign({}, result.user, { token: result.token });
+    cachedEmployees = [];
     saveSession(currentUser);
-    loginBtn.innerHTML = 'Login Sekarang';
-    loginBtn.disabled = false;
-    cancelBtn.classList.add('hidden');
-
+    document.getElementById('loginPassword').value = '';
+    loginBtn.innerHTML = 'Login Sekarang'; loginBtn.disabled = false; cancelBtn.classList.add('hidden');
     showApp();
+    loadEmployees(true);
     const activeRoleLabel = currentUser.role === 'Admin' ? 'HRD' : currentUser.role;
     showToast(`Selamat datang, ${currentUser.name} (${activeRoleLabel})`, 'success');
   } catch (error) {
     showToast(error.message || 'Gagal login.', 'error');
-    loginBtn.innerHTML = 'Login Sekarang';
-    loginBtn.disabled = false;
-    cancelBtn.classList.add('hidden');
+    loginBtn.innerHTML = 'Login Sekarang'; loginBtn.disabled = false; cancelBtn.classList.add('hidden');
   }
 };
 
@@ -1164,7 +1155,18 @@ window.logout = function() {
 };
 
 // ==================== APP LOGIC ====================
+function filterRequestsForCurrentUser(list) {
+  if (!currentUser) return [];
+  const rows = Array.isArray(list) ? list : [];
+  if (currentUser.role === 'Karyawan') {
+    const nm=String(currentUser.name||'').trim().toLowerCase(), nik=String(currentUser.employeeId||'').trim();
+    return rows.filter(r => String(r.fullName||'').trim().toLowerCase()===nm || (nik && String(r.employeeId||'').trim()===nik));
+  }
+  if (currentUser.role === 'SV') return rows.filter(r => departmentMatches(r.department || r.divisiDetail, currentUser.department));
+  return rows;
+}
 function showApp() {
+  leaveRequests = filterRequestsForCurrentUser(loadLocalRequests());
   document.getElementById('loginScreen').classList.add('hidden');
   document.getElementById('loginScreen').style.display = 'none';
   document.getElementById('appScreen').classList.remove('hidden');
@@ -1522,6 +1524,7 @@ async function syncToSpreadsheet(record) {
   setSyncStatus('syncing', 'Mengirim...');
 
   const payload = Object.assign({}, record, {
+    token: currentUser?.token || '',
     sheetName: 'Data_Izin_HTI',
     'No Tiket': record.ticketId || '',
     'Nama Lengkap': record.fullName || '',
@@ -1559,13 +1562,13 @@ window.syncAllData = async function(notify = false) {
   if (!webhookUrl) return;
   setSyncStatus('syncing', 'Menyinkronkan...');
   try {
-    const data = await fetchApiData(`${webhookUrl}?action=getRequests`);
+    const data = await fetchApiData(`${webhookUrl}?action=getRequests&token=${encodeURIComponent(currentUser?.token || '')}`);
     const rawList = Array.isArray(data) ? data : (Array.isArray(data?.data) ? data.data : null);
     if (rawList) {
       const remoteList = rawList.map(normalizeRequest).filter(r => r.ticketId || r.fullName);
       const localList = loadLocalRequests();
       if (remoteList.length === 0 && localList.length > 0) {
-        leaveRequests = localList;
+        leaveRequests = filterRequestsForCurrentUser(localList);
         renderData();
         setSyncStatus('ok', 'Lokal Aktif');
         if (notify) showToast(`Data sheet kosong, menampilkan ${localList.length} data lokal.`, 'info');
@@ -1579,18 +1582,23 @@ window.syncAllData = async function(notify = false) {
           seenIds.add(key);
           merged.push(item);
         }
-        leaveRequests = merged;
+        leaveRequests = filterRequestsForCurrentUser(merged);
         saveLocalRequestsToStorage(leaveRequests);
         renderData();
         setSyncStatus('ok', 'Online Aktif');
         if (notify) showToast(`Data diperbarui dari Sheet (${leaveRequests.length} pengajuan).`, 'success');
       }
     } else {
-      leaveRequests = loadLocalRequests();
+      leaveRequests = filterRequestsForCurrentUser(loadLocalRequests());
       renderData();
       setSyncStatus('ok', 'Lokal Aktif');
       if (notify) showToast('Server belum menyediakan endpoint getRequests, memakai data lokal.', 'info');
     }
+    try {
+      const settingsData = await fetchApiData(`${webhookUrl}?action=getSettings&token=${encodeURIComponent(currentUser?.token || '')}`);
+      if (settingsData && settingsData.ok !== false) sharedSettings = Object.assign({defaultAnnualQuota:12,customQuotas:{}}, settingsData);
+      renderData();
+    } catch (settingsError) { console.warn('Pengaturan cuti belum tersinkron:', settingsError); }
   } catch (err) {
     setSyncStatus('error', 'Lokal Aktif');
     if (notify) showToast('Gagal menarik data dari Spreadsheet. Memakai data lokal.', 'info');
@@ -1598,66 +1606,43 @@ window.syncAllData = async function(notify = false) {
 };
 
 function getDefaultAnnualQuota() {
-  try {
-    const val = parseInt(localStorage.getItem(STORAGE_KEY_ANNUAL_QUOTA), 10);
-    return Number.isFinite(val) && val >= 0 ? val : 12;
-  } catch (e) {
-    return 12;
-  }
+  const val = Number(sharedSettings?.defaultAnnualQuota);
+  return Number.isFinite(val) && val >= 0 ? val : 12;
 }
-
-function getCustomQuotas() {
-  try {
-    const raw = localStorage.getItem(STORAGE_KEY_CUSTOM_QUOTAS);
-    return raw ? JSON.parse(raw) : {};
-  } catch (e) {
-    return {};
-  }
+function getCustomQuotas() { return sharedSettings?.customQuotas || {}; }
+function saveCustomQuotas(obj) { sharedSettings.customQuotas = obj || {}; }
+async function saveSettingsToServer() {
+  if (!currentUser?.token) throw new Error('Sesi login tidak tersedia.');
+  const response = await fetch(getSpreadsheetWebhookUrl(), {
+    method:'POST', mode:'no-cors', headers:{'Content-Type':'text/plain;charset=utf-8'},
+    body:JSON.stringify({action:'saveSettings',token:currentUser.token,settings:sharedSettings})
+  });
+  return response;
 }
-
-function saveCustomQuotas(obj) {
-  try {
-    localStorage.setItem(STORAGE_KEY_CUSTOM_QUOTAS, JSON.stringify(obj || {}));
-  } catch (e) {}
-}
-
-window.saveAnnualLeaveQuota = function() {
+window.saveAnnualLeaveQuota = async function() {
   const input = document.getElementById('annualLeaveQuotaInput');
   const val = parseInt(input?.value, 10);
-  if (!Number.isFinite(val) || val < 0) {
-    showToast('Masukkan angka jatah cuti tahunan yang valid (>= 0).', 'error');
-    return;
-  }
-  try {
-    localStorage.setItem(STORAGE_KEY_ANNUAL_QUOTA, String(val));
-  } catch (e) {}
-  showToast(`Jatah cuti tahunan default disimpan: ${val} hari.`, 'success');
+  if (!Number.isFinite(val) || val < 0) { showToast('Masukkan angka jatah cuti tahunan yang valid (>= 0).', 'error'); return; }
+  sharedSettings.defaultAnnualQuota = val;
+  try { await saveSettingsToServer(); showToast(`Jatah cuti tahunan default disimpan: ${val} hari.`, 'success'); }
+  catch(e) { showToast('Gagal menyimpan pengaturan ke server: '+e.message, 'error'); }
   renderHrdLeaveBalances();
 };
-
-window.setEmployeeQuotaOverride = function(empName) {
-  const key = String(empName || '').trim();
-  if (!key) return;
-  const customMap = getCustomQuotas();
-  const defaultQuota = getDefaultAnnualQuota();
-  const currentQuota = customMap[key] !== undefined ? customMap[key] : defaultQuota;
-  const promptVal = prompt(`Atur jatah cuti tahunan khusus untuk ${key} (hari):`, String(currentQuota));
-  if (promptVal === null) return;
-  const parsed = parseInt(promptVal, 10);
-  if (!Number.isFinite(parsed) || parsed < 0) {
-    showToast('Nilai hari tidak valid.', 'error');
-    return;
-  }
-  customMap[key] = parsed;
-  saveCustomQuotas(customMap);
-  showToast(`Jatah cuti ${key} diatur menjadi ${parsed} hari.`, 'success');
+window.setEmployeeQuotaOverride = async function(empName) {
+  const key=String(empName||'').trim(); if(!key)return;
+  const customMap=getCustomQuotas(), current=customMap[key]!==undefined?customMap[key]:getDefaultAnnualQuota();
+  const promptVal=prompt(`Atur jatah cuti tahunan khusus untuk ${key} (hari):`,String(current)); if(promptVal===null)return;
+  const parsed=parseInt(promptVal,10); if(!Number.isFinite(parsed)||parsed<0){showToast('Nilai hari tidak valid.','error');return;}
+  customMap[key]=parsed; saveCustomQuotas(customMap);
+  try { await saveSettingsToServer(); showToast(`Jatah cuti ${key} diatur menjadi ${parsed} hari.`, 'success'); }
+  catch(e) { showToast('Gagal menyimpan pengaturan: '+e.message,'error'); }
   renderHrdLeaveBalances();
 };
-
-window.resetCustomQuotas = function() {
-  if (!confirm('Hapus semua pengaturan jatah cuti khusus per karyawan dan pakai jatah default?')) return;
+window.resetCustomQuotas = async function() {
+  if(!confirm('Hapus semua pengaturan jatah cuti khusus per karyawan dan pakai jatah default?'))return;
   saveCustomQuotas({});
-  showToast('Pengaturan cuti khusus karyawan direset ke default.', 'info');
+  try { await saveSettingsToServer(); showToast('Pengaturan jatah cuti khusus berhasil direset.','success'); }
+  catch(e) { showToast('Gagal menyimpan pengaturan: '+e.message,'error'); }
   renderHrdLeaveBalances();
 };
 
@@ -1867,7 +1852,7 @@ window.openDetailModal = async function(docId) {
   const webhookUrl = getSpreadsheetWebhookUrl();
   if (webhookUrl) {
     try {
-      const data = await fetchApiData(`${webhookUrl}?action=getRequests`);
+      const data = await fetchApiData(`${webhookUrl}?action=getRequests&token=${encodeURIComponent(currentUser?.token || '')}`);
       const rawList = Array.isArray(data) ? data : (Array.isArray(data?.data) ? data.data : null);
       if (Array.isArray(rawList)) {
         const freshList = rawList.map(normalizeRequest).filter(item => item.ticketId || item.fullName);
@@ -2244,6 +2229,7 @@ window.deleteOwnRequest = async function(ticketId) {
         headers: { 'Content-Type': 'text/plain;charset=utf-8' },
         body: JSON.stringify({
           action: 'deleteRequest',
+          token: currentUser?.token || '',
           sheetName: 'Data_Izin_HTI',
           ticketId: r.ticketId,
           'No Tiket': r.ticketId,
@@ -2462,15 +2448,32 @@ window.downloadHrdCutiPdf = function() {
 };
 
 // ==================== INIT ====================
+
+// ==================== PWA INSTALL ====================
+let deferredInstallPrompt = null;
+window.addEventListener('beforeinstallprompt', function(event) {
+  event.preventDefault(); deferredInstallPrompt = event;
+  const btn=document.getElementById('installAppBtn'); if(btn)btn.classList.remove('hidden');
+});
+window.installEizinApp = async function() {
+  if (!deferredInstallPrompt) { showToast('Gunakan menu browser: Tambahkan ke layar utama / Instal aplikasi.', 'info'); return; }
+  deferredInstallPrompt.prompt();
+  await deferredInstallPrompt.userChoice;
+  deferredInstallPrompt=null;
+  document.getElementById('installAppBtn')?.classList.add('hidden');
+};
+if ('serviceWorker' in navigator) window.addEventListener('load', function(){ navigator.serviceWorker.register('./sw.js').catch(function(err){console.warn('PWA service worker:',err);}); });
+
 document.addEventListener('DOMContentLoaded', function() {
   document.getElementById('footerYear').textContent = new Date().getFullYear();
   leaveRequests = loadLocalRequests();
   currentUser = loadSession();
 
-  if (currentUser) {
+  if (currentUser && currentUser.token) {
     showApp();
   } else {
-    loadEmployees(true);
+    currentUser = null;
+    updateAutocompleteStatus('Gunakan akun yang diberikan HRD.');
   }
   safeRenderIcons();
 });
