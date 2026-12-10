@@ -1,2403 +1,937 @@
 <!DOCTYPE html>
 <html lang="id">
 <head>
-<meta charset="UTF-8" />
-<meta name="viewport" content="width=device-width, initial-scale=1.0" />
-<title>e-Izin HTI — Sistem Perizinan Karyawan</title>
-<script src="https://cdn.tailwindcss.com"></script>
-<script src="https://unpkg.com/lucide@latest"></script>
-<link rel="preconnect" href="https://fonts.googleapis.com" />
-<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
-<style>
-  body { font-family: 'Inter', sans-serif; }
-  @media print {
-    body > *:not(#printArea) { display: none !important; visibility: hidden; }
-    #printArea { display: block !important; visibility: visible; }
-  }
-  ::-webkit-scrollbar { width: 8px; height: 8px; }
-  ::-webkit-scrollbar-thumb { background: #cbd5e1; border-radius: 4px; }
-</style>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>e-Izin HTI — Sistem Perizinan Berjenjang</title>
+  <style>
+    :root {
+      --bg-page: #f3f6f5;
+      --bg-card: #ffffff;
+      --primary: #0f766e;
+      --primary-hover: #0d5f59;
+      --primary-soft: #e6f4f1;
+      --text-main: #0f172a;
+      --text-muted: #64748b;
+      --border: #cbd5e1;
+      --border-light: #e2e8f0;
+      --danger: #dc2626;
+      --success: #15803d;
+      --radius-card: 18px;
+      --radius-btn: 10px;
+      --radius-input: 10px;
+    }
+
+    * {
+      box-sizing: border-box;
+    }
+
+    body {
+      margin: 0;
+      min-height: 100vh;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+      background: var(--bg-page);
+      color: var(--text-main);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 24px 16px;
+    }
+
+    .login-card {
+      width: 100%;
+      max-width: 440px;
+      background: var(--bg-card);
+      border-radius: var(--radius-card);
+      padding: 32px 28px 24px;
+      box-shadow: 0 12px 32px rgba(15, 23, 42, 0.08);
+      border: 1px solid var(--border-light);
+    }
+
+    .brand-header {
+      text-align: center;
+      margin-bottom: 20px;
+    }
+
+    .brand-icon {
+      width: 56px;
+      height: 56px;
+      margin: 0 auto 14px;
+      border-radius: 14px;
+      background: var(--primary);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      box-shadow: 0 6px 16px rgba(15, 118, 110, 0.22);
+    }
+
+    .brand-title {
+      margin: 0;
+      font-size: 24px;
+      font-weight: 700;
+      letter-spacing: -0.02em;
+      color: var(--text-main);
+    }
+
+    .brand-subtitle {
+      margin: 6px 0 0;
+      font-size: 13.5px;
+      color: var(--text-muted);
+    }
+
+    .divider-label {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      margin: 18px 0 20px;
+      font-size: 12px;
+      color: #94a3b8;
+    }
+
+    .divider-label::before,
+    .divider-label::after {
+      content: "";
+      flex: 1;
+      height: 1px;
+      background: var(--border-light);
+    }
+
+    .field-group {
+      margin-bottom: 16px;
+    }
+
+    .field-label {
+      display: block;
+      font-size: 13px;
+      font-weight: 600;
+      color: #334155;
+      margin-bottom: 8px;
+    }
+
+    .role-tabs {
+      display: grid;
+      grid-template-columns: repeat(5, 1fr);
+      gap: 4px;
+      background: #f1f5f9;
+      padding: 4px;
+      border-radius: 11px;
+    }
+
+    .role-btn {
+      appearance: none;
+      border: none;
+      background: transparent;
+      color: #475569;
+      font-size: 12.5px;
+      font-weight: 600;
+      padding: 8px 4px;
+      border-radius: 8px;
+      cursor: pointer;
+      transition: background-color 0.15s ease, color 0.15s ease;
+    }
+
+    .role-btn:hover {
+      color: var(--text-main);
+    }
+
+    .role-btn.active {
+      background: var(--primary);
+      color: #ffffff;
+      box-shadow: 0 2px 6px rgba(15, 118, 110, 0.25);
+    }
+
+    .role-desc {
+      margin: 8px 0 0;
+      font-size: 12px;
+      line-height: 1.45;
+      color: var(--text-muted);
+    }
+
+    .input-control {
+      width: 100%;
+      padding: 11px 13px;
+      border: 1px solid var(--border);
+      border-radius: var(--radius-input);
+      font-size: 14px;
+      color: var(--text-main);
+      background: #ffffff;
+      transition: border-color 0.15s ease, box-shadow 0.15s ease;
+    }
+
+    .input-control::placeholder {
+      color: #94a3b8;
+    }
+
+    .input-control:focus {
+      outline: none;
+      border-color: var(--primary);
+      box-shadow: 0 0 0 3px rgba(15, 118, 110, 0.14);
+    }
+
+    .status-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      margin-top: 6px;
+      min-height: 18px;
+      font-size: 12px;
+    }
+
+    .status-text {
+      color: var(--text-muted);
+    }
+
+    .status-text.error {
+      color: var(--danger);
+    }
+
+    .status-text.success {
+      color: var(--success);
+    }
+
+    .retry-link {
+      appearance: none;
+      border: none;
+      background: none;
+      padding: 0;
+      font-size: 12px;
+      font-weight: 600;
+      color: var(--primary);
+      cursor: pointer;
+      text-decoration: underline;
+    }
+
+    .btn-submit {
+      width: 100%;
+      margin-top: 8px;
+      padding: 12px 16px;
+      border: none;
+      border-radius: var(--radius-btn);
+      background: var(--primary);
+      color: #ffffff;
+      font-size: 14.5px;
+      font-weight: 600;
+      cursor: pointer;
+      transition: background-color 0.15s ease, transform 0.05s ease;
+    }
+
+    .btn-submit:hover:not(:disabled) {
+      background: var(--primary-hover);
+    }
+
+    .btn-submit:active:not(:disabled) {
+      transform: translateY(1px);
+    }
+
+    .btn-submit:disabled {
+      opacity: 0.65;
+      cursor: not-allowed;
+    }
+
+    .feedback-box {
+      margin-top: 12px;
+      padding: 10px 12px;
+      border-radius: 9px;
+      font-size: 12.5px;
+      line-height: 1.45;
+      display: none;
+    }
+
+    .feedback-box.show {
+      display: block;
+    }
+
+    .feedback-box.error {
+      background: #fef2f2;
+      color: #991b1b;
+      border: 1px solid #fecaca;
+    }
+
+    .feedback-box.success {
+      background: #f0fdf4;
+      color: #166534;
+      border: 1px solid #bbf7d0;
+    }
+
+    .card-footer {
+      margin-top: 22px;
+      padding-top: 14px;
+      border-top: 1px solid var(--border-light);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      font-size: 12px;
+      color: var(--text-muted);
+    }
+
+    .source-label {
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+
+    .btn-url-settings {
+      appearance: none;
+      border: none;
+      background: transparent;
+      color: var(--primary);
+      font-size: 12px;
+      font-weight: 600;
+      padding: 4px 6px;
+      border-radius: 6px;
+      cursor: pointer;
+      white-space: nowrap;
+      flex-shrink: 0;
+    }
+
+    .btn-url-settings:hover {
+      background: var(--primary-soft);
+    }
+
+    /* Modal Pengaturan URL */
+    .modal-backdrop {
+      position: fixed;
+      inset: 0;
+      background: rgba(15, 23, 42, 0.5);
+      display: none;
+      align-items: center;
+      justify-content: center;
+      padding: 16px;
+      z-index: 99999;
+    }
+
+    .modal-backdrop.open {
+      display: flex;
+    }
+
+    .modal-dialog {
+      width: 100%;
+      max-width: 460px;
+      background: #ffffff;
+      border-radius: 14px;
+      padding: 22px;
+      box-shadow: 0 20px 45px rgba(15, 23, 42, 0.25);
+      border: 1px solid var(--border-light);
+    }
+
+    .modal-title {
+      margin: 0 0 6px;
+      font-size: 17px;
+      font-weight: 700;
+      color: var(--text-main);
+    }
+
+    .modal-desc {
+      margin: 0 0 14px;
+      font-size: 12.5px;
+      line-height: 1.5;
+      color: var(--text-muted);
+    }
+
+    .modal-actions {
+      display: flex;
+      justify-content: flex-end;
+      gap: 8px;
+      margin-top: 16px;
+      flex-wrap: wrap;
+    }
+
+    .btn-secondary {
+      appearance: none;
+      border: 1px solid var(--border);
+      background: #ffffff;
+      color: #334155;
+      font-size: 13px;
+      font-weight: 600;
+      padding: 8px 13px;
+      border-radius: 8px;
+      cursor: pointer;
+    }
+
+    .btn-secondary:hover {
+      background: #f8fafc;
+    }
+
+    .btn-primary-sm {
+      appearance: none;
+      border: none;
+      background: var(--primary);
+      color: #ffffff;
+      font-size: 13px;
+      font-weight: 600;
+      padding: 8px 15px;
+      border-radius: 8px;
+      cursor: pointer;
+    }
+
+    .btn-primary-sm:hover {
+      background: var(--primary-hover);
+    }
+
+    /* Dashboard sederhana setelah login sukses */
+    .session-panel {
+      display: none;
+      margin-top: 16px;
+      padding: 16px;
+      border-radius: 12px;
+      background: #f8fafc;
+      border: 1px solid var(--border-light);
+    }
+
+    .session-panel.active {
+      display: block;
+    }
+
+    .session-panel h4 {
+      margin: 0 0 6px;
+      font-size: 15px;
+      color: var(--text-main);
+    }
+
+    .session-panel p {
+      margin: 0 0 12px;
+      font-size: 12.5px;
+      color: var(--text-muted);
+    }
+  </style>
 </head>
-<body class="min-h-screen bg-slate-50 text-slate-800">
-
-<!-- ==================== LOGIN SCREEN ==================== -->
-<div id="loginScreen" class="min-h-screen flex items-center justify-center p-4 bg-gradient-to-br from-[#e6f5f2] via-white to-emerald-50">
-  <div class="w-full max-w-md bg-white rounded-2xl shadow-xl border border-slate-200 p-6 sm:p-8 relative">
-    <div class="text-center mb-6">
-      <div class="w-14 h-14 mx-auto rounded-2xl bg-[#00856F] flex items-center justify-center mb-3 shadow-lg">
-        <i data-lucide="calendar-check" class="w-7 h-7 text-white"></i>
-      </div>
-      <h1 class="text-2xl font-extrabold text-slate-900">e-Izin HTI</h1>
-      <p class="text-xs text-slate-500 mt-1">Sistem Perizinan Berjenjang</p>
+<body>
+  <main class="login-card" aria-label="Form Login e-Izin HTI">
+    <div class="brand-header">
+      <div class="brand-icon" aria-hidden="true"></div>
+      <h1 class="brand-title">e-Izin HTI</h1>
+      <p class="brand-subtitle">Sistem Perizinan Berjenjang</p>
     </div>
 
-    <div class="flex items-center gap-2 my-4">
-      <div class="flex-1 h-px bg-slate-200"></div>
-      <span class="text-[11px] text-slate-400 font-semibold">Login Manual (Data Spreadsheet)</span>
-      <div class="flex-1 h-px bg-slate-200"></div>
-    </div>
+    <div class="divider-label">Login Manual (Data Spreadsheet)</div>
 
-    <form onsubmit="event.preventDefault(); manualLogin();" class="space-y-3">
-      <div class="grid grid-cols-2 gap-3">
-        <!-- PILIHAN ROLE -->
-        <div class="col-span-2">
-          <label class="block text-xs font-bold text-slate-700 mb-1.5">Masuk Sebagai (Role)</label>
-          <div id="loginRoleSelector" class="grid grid-cols-5 gap-1 bg-slate-100 p-1 rounded-xl border border-slate-200">
-            <button type="button" data-role-opt="Karyawan" onclick="selectLoginRole('Karyawan')" class="role-opt-btn py-2 px-1.5 rounded-lg text-xs font-bold bg-[#00856F] text-white shadow-xs transition-all">Karyawan</button>
-            <button type="button" data-role-opt="SV" onclick="selectLoginRole('SV')" class="role-opt-btn py-2 px-1.5 rounded-lg text-xs font-bold text-slate-600 hover:bg-white/70 transition-all">SV</button>
-            <button type="button" data-role-opt="CSV" onclick="selectLoginRole('CSV')" class="role-opt-btn py-2 px-1.5 rounded-lg text-xs font-bold text-slate-600 hover:bg-white/70 transition-all">CSV</button>
-            <button type="button" data-role-opt="MGA" onclick="selectLoginRole('MGA')" class="role-opt-btn py-2 px-1.5 rounded-lg text-xs font-bold text-slate-600 hover:bg-white/70 transition-all">MGA</button>
-            <button type="button" data-role-opt="Admin" onclick="selectLoginRole('Admin')" class="role-opt-btn py-2 px-1.5 rounded-lg text-xs font-bold text-slate-600 hover:bg-white/70 transition-all">HRD</button>
-          </div>
-          <input type="hidden" id="loginRole" value="Karyawan" />
-          <p id="roleFilterHint" class="text-[10px] text-slate-400 mt-1">SV, CSV, dan MGA memproses izin sesuai bagiannya masing-masing (HRD memproses lintas bagian), dan juga bisa mengajukan izin pribadi.</p>
+    <form id="loginForm" novalidate>
+      <div class="field-group">
+        <span class="field-label">Masuk Sebagai (Role)</span>
+        <div class="role-tabs" role="tablist" aria-label="Pilih Role">
+          <button type="button" class="role-btn active" data-role="Karyawan" role="tab" aria-selected="true">Karyawan</button>
+          <button type="button" class="role-btn" data-role="SV" role="tab" aria-selected="false">SV</button>
+          <button type="button" class="role-btn" data-role="CSV" role="tab" aria-selected="false">CSV</button>
+          <button type="button" class="role-btn" data-role="MGA" role="tab" aria-selected="false">MGA</button>
+          <button type="button" class="role-btn" data-role="HRD" role="tab" aria-selected="false">HRD</button>
         </div>
+        <p id="roleDescription" class="role-desc">
+          SV, CSV, dan MGA memproses izin sesuai bagiannya masing-masing (HRD memproses lintas bagian), dan juga bisa mengajukan izin pribadi.
+        </p>
+      </div>
 
-        <!-- KOLOM NAMA DENGAN AUTOCOMPLETE -->
-        <div class="col-span-2 relative">
-          <label class="block text-xs font-bold text-slate-700 mb-1">Nama Lengkap (Sesuai Sheet)</label>
-          <input id="loginName" required autocomplete="off" oninput="handleNameInput(this.value)" onkeydown="handleNameKeydown(event)" onfocus="handleNameFocus()" class="w-full px-3 py-2 rounded-xl border border-slate-300 text-sm focus:outline-none focus:border-[#00856F]" placeholder="Ketik nama (misal: Junaedi)..." />
-          <p id="autocompleteStatus" class="text-[10px] mt-1 text-slate-400">Memuat data...</p>
-          <ul id="nameSuggestions" class="absolute z-[9999] w-full mt-1 bg-white border border-slate-200 rounded-xl shadow-2xl max-h-60 overflow-y-auto hidden"></ul>
-        </div>
-
-        <div class="col-span-2">
-          <label class="block text-xs font-bold text-slate-700 mb-1">Password</label>
-          <input id="loginPassword" type="password" required class="w-full px-3 py-2 rounded-xl border border-slate-300 text-sm focus:outline-none focus:border-[#00856F]" placeholder="Ketik password..." />
+      <div class="field-group">
+        <label for="namaLengkap" class="field-label">Nama Lengkap (Sesuai Sheet)</label>
+        <input
+          id="namaLengkap"
+          name="namaLengkap"
+          type="text"
+          class="input-control"
+          placeholder="Ketik nama (misal: Junaedi)..."
+          autocomplete="username"
+          list="daftarNamaSheet"
+        />
+        <datalist id="daftarNamaSheet"></datalist>
+        <div class="status-row">
+          <span id="statusMemuat" class="status-text">Memuat data...</span>
+          <button type="button" id="btnMuatUlang" class="retry-link" style="display:none;">Muat ulang</button>
         </div>
       </div>
 
-      <div class="pt-2 flex flex-col gap-2">
-        <button type="submit" id="btnLogin" class="w-full py-3 rounded-xl bg-[#00856F] hover:bg-[#006b58] text-white font-bold text-sm shadow-md transition-colors">
-          Login Sekarang
-        </button>
-        <button type="button" id="btnCancel" onclick="cancelLogin()" class="w-full py-3 rounded-xl bg-rose-50 border border-rose-200 text-rose-600 hover:bg-rose-100 font-bold text-sm shadow-sm transition-colors hidden">
-          Batalkan Login
-        </button>
+      <div class="field-group">
+        <label for="passwordInput" class="field-label">Password</label>
+        <input
+          id="passwordInput"
+          name="password"
+          type="password"
+          class="input-control"
+          placeholder="Ketik password..."
+          autocomplete="current-password"
+        />
       </div>
+
+      <button type="submit" id="btnLogin" class="btn-submit">Login Sekarang</button>
+
+      <div id="feedbackBox" class="feedback-box" role="alert"></div>
     </form>
 
-    <div class="mt-4 pt-3 border-t border-slate-100 flex items-center justify-between text-[11px] text-slate-400">
-      <span>Spreadsheet: houtech karyawan</span>
-      <button type="button" onclick="openSpreadsheetConfigModal()" class="text-[#00856F] font-semibold hover:underline">Pengaturan URL</button>
-    </div>
-  </div>
-</div>
-
-<!-- ==================== APP SCREEN ==================== -->
-<div id="appScreen" class="hidden min-h-screen flex flex-col">
-  <header class="bg-white border-b border-slate-200 sticky top-0 z-30">
-    <div class="max-w-7xl mx-auto px-4 sm:px-6 py-3 flex items-center justify-between gap-3 flex-wrap">
-      <div class="flex items-center gap-2.5">
-        <div class="w-9 h-9 rounded-xl bg-[#00856F] flex items-center justify-center shadow">
-          <i data-lucide="calendar-check" class="w-4 h-4 text-white"></i>
-        </div>
-        <div>
-          <h1 class="text-sm sm:text-base font-extrabold text-slate-900 leading-tight">e-Izin HTI</h1>
-          <p class="text-[10px] text-slate-500">Perizinan Berjenjang</p>
-        </div>
-      </div>
-
-      <div class="flex items-center gap-2 flex-wrap">
-        <button type="button" onclick="syncAllData(true)" title="Sinkronkan Data dengan Spreadsheet" class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-slate-100 hover:bg-slate-200 text-xs font-semibold text-slate-600 transition-colors">
-          <span id="syncDot" class="w-2 h-2 rounded-full bg-[#00856F]"></span>
-          <span id="syncText">Sinkron</span>
-          <i data-lucide="refresh-cw" class="w-3 h-3 ml-0.5"></i>
-        </button>
-        <button type="button" onclick="openSpreadsheetConfigModal()" title="Google Spreadsheet" class="p-2 text-emerald-700 hover:bg-emerald-50 rounded-xl border border-emerald-200 transition-colors text-xs font-semibold flex items-center gap-1">
-          <i data-lucide="sheet" class="w-3.5 h-3.5"></i>
-          <span class="hidden lg:inline">Spreadsheet</span>
-        </button>
-
-        <div id="userChip" class="flex items-center gap-2 pl-2 border-l border-slate-200">
-          <div class="w-8 h-8 rounded-full bg-emerald-100 flex items-center justify-center text-emerald-700 font-bold text-xs">U</div>
-          <div class="hidden sm:block">
-            <p id="userName" class="text-xs font-bold text-slate-800 leading-tight">—</p>
-            <p id="userRole" class="text-[10px] font-bold text-[#00856F]">—</p>
-          </div>
-          <button type="button" onclick="logout()" title="Keluar" class="p-2 text-rose-500 hover:bg-rose-50 rounded-xl border border-rose-200 transition-colors">
-            <i data-lucide="log-out" class="w-3.5 h-3.5"></i>
-          </button>
-        </div>
-      </div>
-    </div>
-  </header>
-
-  <main class="flex-1 max-w-7xl w-full mx-auto px-4 sm:px-6 py-6">
-    <!-- ==================== VIEW KARYAWAN ==================== -->
-    <section data-role-view="Karyawan" class="space-y-5 hidden">
-      <div class="flex items-center gap-2 border-b border-slate-200">
-        <button type="button" data-emp-tab="form" onclick="switchEmployeeTab('form')" class="emp-tab px-4 py-2.5 text-sm font-semibold border-b-2 border-[#00856F] text-[#00856F]">
-          <i data-lucide="plus-circle" class="w-4 h-4 inline -mt-0.5 mr-1"></i> Ajukan Izin
-        </button>
-        <button type="button" data-emp-tab="history" onclick="switchEmployeeTab('history')" class="emp-tab px-4 py-2.5 text-sm font-semibold border-b-2 border-transparent text-slate-500 hover:text-slate-800">
-          <i data-lucide="history" class="w-4 h-4 inline -mt-0.5 mr-1"></i> Riwayat
-        </button>
-      </div>
-
-      <div id="empFormTab" class="space-y-4">
-        <div class="bg-white rounded-2xl border border-slate-200 shadow-sm p-5 sm:p-6">
-          <h2 class="text-base font-bold text-slate-900 mb-1">Formulir Pengajuan Izin</h2>
-          <p class="text-xs text-slate-500">Digunakan untuk pengajuan izin pribadi (termasuk apabila Anda memiliki hak akses SV, CSV, atau HRD).</p>
-          <form onsubmit="event.preventDefault(); submitLeaveRequest();" class="grid grid-cols-1 sm:grid-cols-2 gap-4 mt-4">
-            <div class="sm:col-span-2">
-              <label class="block text-xs font-bold text-slate-700 mb-1.5">Jenis Izin <span class="text-rose-500">*</span></label>
-              <select id="leaveType" onchange="onLeaveTypeChange()" required class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-sm focus:outline-none focus:border-[#00856F]">
-                <option value="">— Pilih Jenis Izin —</option>
-                <option value="Izin Sakit">Izin Sakit</option>
-                <option value="Cuti Tahunan">Cuti Tahunan</option>
-                <option value="Izin Keperluan Pribadi">Izin Keperluan Pribadi</option>
-                <option value="Izin Datang Terlambat">Izin Datang Terlambat</option>
-                <option value="Izin Pulang Cepat">Izin Pulang Cepat</option>
-                <option value="Dinas Luar">Dinas Luar</option>
-              </select>
-            </div>
-            <div>
-              <label class="block text-xs font-bold text-slate-700 mb-1.5">Nama Lengkap</label>
-              <input id="fullName" readonly class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 bg-slate-50 text-sm text-slate-600" />
-            </div>
-            <div>
-              <label class="block text-xs font-bold text-slate-700 mb-1.5">Divisi (Detail)</label>
-              <input id="department" readonly class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 bg-slate-50 text-sm text-slate-600" />
-            </div>
-            <div>
-              <label class="block text-xs font-bold text-slate-700 mb-1.5">Jabatan</label>
-              <input id="position" readonly class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 bg-slate-50 text-sm text-slate-600" />
-            </div>
-            <div>
-              <label class="block text-xs font-bold text-slate-700 mb-1.5">Tanggal Mulai <span class="text-rose-500">*</span></label>
-              <input type="date" id="startDate" onchange="calcDuration()" required class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-sm focus:outline-none focus:border-[#00856F]" />
-            </div>
-            <div>
-              <label class="block text-xs font-bold text-slate-700 mb-1.5">Tanggal Selesai <span class="text-rose-500">*</span></label>
-              <input type="date" id="endDate" onchange="calcDuration()" required class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-sm focus:outline-none focus:border-[#00856F]" />
-            </div>
-            <div>
-              <label class="block text-xs font-bold text-slate-700 mb-1.5">Durasi (Hari)</label>
-              <input id="durationDays" readonly value="0" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 bg-slate-50 text-sm text-slate-600" />
-            </div>
-            <div id="timeRangeWrapper" class="hidden">
-              <label id="timeRangeLabel" class="block text-xs font-bold text-slate-700 mb-1.5">Jam</label>
-              <input type="time" id="timeRange" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-sm focus:outline-none focus:border-[#00856F]" />
-            </div>
-            <div class="sm:col-span-2">
-              <label class="block text-xs font-bold text-slate-700 mb-1.5">Alasan / Keterangan <span class="text-rose-500">*</span></label>
-              <textarea id="reason" rows="3" required class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-sm focus:outline-none focus:border-[#00856F]" placeholder="Jelaskan alasan pengajuan izin..."></textarea>
-            </div>
-            <div class="sm:col-span-2 flex justify-end gap-2">
-              <button type="button" onclick="resetLeaveForm()" class="px-4 py-2.5 rounded-xl border border-slate-300 text-slate-700 hover:bg-slate-100 text-sm font-semibold transition-colors">Reset</button>
-              <button type="submit" id="btnSubmitLeave" class="px-5 py-2.5 rounded-xl bg-[#00856F] hover:bg-[#006b58] text-white text-sm font-semibold transition-colors inline-flex items-center gap-2">
-                <i data-lucide="send" class="w-4 h-4"></i> Kirim ke SV
-              </button>
-            </div>
-          </form>
-        </div>
-
-        <div class="bg-white rounded-2xl border border-slate-200 shadow-sm p-5 sm:p-6">
-          <div class="flex items-center justify-between gap-2 flex-wrap mb-3">
-            <div>
-              <h3 class="text-sm font-bold text-slate-900">Record Cuti & Izin Saya Terbaru</h3>
-              <p class="text-[11px] text-slate-500">Tetap tersimpan sebagai record pribadi (cuti tahunan, sakit, terlambat, pulang cepat, dinas luar, dll.).</p>
-            </div>
-            <button type="button" onclick="switchEmployeeTab('history')" class="text-xs font-semibold text-[#00856F] hover:underline">Lihat Semua Riwayat →</button>
-          </div>
-          <div class="overflow-x-auto">
-            <table class="w-full text-sm">
-              <thead>
-                <tr class="text-left text-[11px] uppercase tracking-wide text-slate-500 border-b border-slate-200">
-                  <th class="py-2 px-2">Tiket</th>
-                  <th class="py-2 px-2">Jenis Cuti / Izin</th>
-                  <th class="py-2 px-2">Tanggal</th>
-                  <th class="py-2 px-2">Durasi</th>
-                  <th class="py-2 px-2">Status</th>
-                  <th class="py-2 px-2 text-right">Aksi</th>
-                </tr>
-              </thead>
-              <tbody id="empQuickRecordBody"></tbody>
-            </table>
-            <p id="empQuickRecordEmpty" class="hidden text-center text-xs text-slate-400 py-5">Belum ada record cuti atau izin.</p>
-          </div>
-        </div>
-      </div>
-
-      <div id="empHistoryTab" class="hidden space-y-4">
-        <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
-          <div class="bg-white rounded-2xl border border-slate-200 shadow-sm p-4">
-            <p class="text-[11px] font-bold uppercase text-slate-400">Jatah Cuti Tahunan</p>
-            <p id="empQuotaTotal" class="text-xl font-extrabold text-slate-900 mt-1">12 Hari</p>
-            <p class="text-[11px] text-slate-500 mt-0.5">Tahun berjalan</p>
-          </div>
-          <div class="bg-white rounded-2xl border border-slate-200 shadow-sm p-4">
-            <p class="text-[11px] font-bold uppercase text-slate-400">Cuti Terpakai (ACC)</p>
-            <p id="empQuotaUsed" class="text-xl font-extrabold text-amber-600 mt-1">0 Hari</p>
-            <p class="text-[11px] text-slate-500 mt-0.5">Dari pengajuan cuti disetujui</p>
-          </div>
-          <div class="bg-white rounded-2xl border border-slate-200 shadow-sm p-4">
-            <p class="text-[11px] font-bold uppercase text-slate-400">Sisa Cuti Tahunan</p>
-            <p id="empQuotaRemaining" class="text-xl font-extrabold text-[#00856F] mt-1">12 Hari</p>
-            <p class="text-[11px] text-slate-500 mt-0.5">Dapat diajukan kembali</p>
-          </div>
-        </div>
-
-        <div class="bg-white rounded-2xl border border-slate-200 shadow-sm p-5 sm:p-6">
-          <div class="flex items-center justify-between gap-2 flex-wrap mb-3">
-            <h2 class="text-base font-bold text-slate-900">Riwayat Pengajuan Izin</h2>
-            <div class="flex items-center gap-2 flex-wrap">
-              <select id="empTypeFilter" onchange="renderData()" class="px-3 py-1.5 rounded-xl border border-slate-200 text-xs focus:outline-none focus:border-[#00856F]">
-                <option value="ALL">Semua Jenis (Cuti & Izin)</option>
-                <option value="Cuti Tahunan">Cuti Tahunan</option>
-                <option value="Izin Sakit">Izin Sakit</option>
-                <option value="Izin Keperluan Pribadi">Izin Keperluan Pribadi</option>
-                <option value="Izin Datang Terlambat">Izin Datang Terlambat</option>
-                <option value="Izin Pulang Cepat">Izin Pulang Cepat</option>
-                <option value="Dinas Luar">Dinas Luar</option>
-              </select>
-              <input id="empSearchInput" type="text" oninput="renderData()" placeholder="Cari tiket / jenis / status..." class="px-3 py-1.5 rounded-xl border border-slate-200 text-xs focus:outline-none focus:border-[#00856F]" />
-              <button type="button" onclick="syncAllData(true)" class="text-xs font-semibold text-[#00856F] hover:underline flex items-center gap-1">
-                <i data-lucide="refresh-cw" class="w-3.5 h-3.5"></i> Refresh
-              </button>
-            </div>
-          </div>
-          <div class="overflow-x-auto">
-            <table class="w-full text-sm">
-              <thead>
-                <tr class="text-left text-[11px] uppercase tracking-wide text-slate-500 border-b border-slate-200">
-                  <th class="py-2 px-2">Tiket</th>
-                  <th class="py-2 px-2">Jenis</th>
-                  <th class="py-2 px-2">Tanggal</th>
-                  <th class="py-2 px-2">Status Akhir</th>
-                  <th class="py-2 px-2 text-right">Aksi</th>
-                </tr>
-              </thead>
-              <tbody id="empHistoryBody"></tbody>
-            </table>
-            <p id="empEmpty" class="hidden text-center text-sm text-slate-400 py-8">Belum ada pengajuan izin.</p>
-          </div>
-        </div>
-      </div>
+    <section id="sessionPanel" class="session-panel" aria-live="polite">
+      <h4 id="sessionTitle">Masuk Berhasil</h4>
+      <p id="sessionDetail"></p>
+      <button type="button" id="btnLogout" class="btn-secondary">Keluar / Ganti Akun</button>
     </section>
 
-    <!-- ==================== VIEW SV / CSV / MGA / ADMIN ==================== -->
-    <section data-role-view="SV" class="space-y-5 hidden">
-      <div class="bg-white rounded-2xl border border-slate-200 shadow-sm p-5 sm:p-6">
-        <div class="flex items-center justify-between gap-2 flex-wrap mb-3">
-          <h2 class="text-base font-bold text-slate-900">Daftar Persetujuan (Tahap SV)</h2>
-          <div class="flex items-center gap-2">
-            <input type="text" oninput="renderData()" class="approver-search-input px-3 py-1.5 rounded-xl border border-slate-200 text-xs focus:outline-none focus:border-[#00856F]" placeholder="Cari nama / tiket / divisi..." />
-            <button type="button" onclick="syncAllData(true)" class="text-xs font-semibold text-[#00856F] hover:underline flex items-center gap-1">
-              <i data-lucide="refresh-cw" class="w-3.5 h-3.5"></i> Refresh Data
-            </button>
-          </div>
-        </div>
-        <div class="overflow-x-auto">
-          <table class="w-full text-sm">
-            <thead>
-              <tr class="text-left text-[11px] uppercase tracking-wide text-slate-500 border-b border-slate-200">
-                <th class="py-2 px-2">Tiket</th>
-                <th class="py-2 px-2">Pemohon</th>
-                <th class="py-2 px-2">Divisi</th>
-                <th class="py-2 px-2">Jenis Izin</th>
-                <th class="py-2 px-2">Tanggal</th>
-                <th class="py-2 px-2">Status</th>
-                <th class="py-2 px-2 text-right">Aksi</th>
-              </tr>
-            </thead>
-            <tbody id="svTableBody"></tbody>
-          </table>
-          <p id="svEmpty" class="hidden text-center text-sm text-slate-400 py-8">Tidak ada pengajuan baru untuk Anda.</p>
-        </div>
-      </div>
-    </section>
-
-    <section data-role-view="CSV" class="space-y-5 hidden">
-      <div class="bg-white rounded-2xl border border-slate-200 shadow-sm p-5 sm:p-6">
-        <div class="flex items-center justify-between gap-2 flex-wrap mb-3">
-          <h2 class="text-base font-bold text-slate-900">Daftar Persetujuan (Tahap CSV)</h2>
-          <div class="flex items-center gap-2">
-            <input type="text" oninput="renderData()" class="approver-search-input px-3 py-1.5 rounded-xl border border-slate-200 text-xs focus:outline-none focus:border-[#00856F]" placeholder="Cari nama / tiket / divisi..." />
-            <button type="button" onclick="syncAllData(true)" class="text-xs font-semibold text-[#00856F] hover:underline flex items-center gap-1">
-              <i data-lucide="refresh-cw" class="w-3.5 h-3.5"></i> Refresh Data
-            </button>
-          </div>
-        </div>
-        <div class="overflow-x-auto">
-          <table class="w-full text-sm">
-            <thead>
-              <tr class="text-left text-[11px] uppercase tracking-wide text-slate-500 border-b border-slate-200">
-                <th class="py-2 px-2">Tiket</th>
-                <th class="py-2 px-2">Pemohon</th>
-                <th class="py-2 px-2">Divisi</th>
-                <th class="py-2 px-2">Jenis Izin</th>
-                <th class="py-2 px-2">Tanggal</th>
-                <th class="py-2 px-2">Status</th>
-                <th class="py-2 px-2 text-right">Aksi</th>
-              </tr>
-            </thead>
-            <tbody id="csvTableBody"></tbody>
-          </table>
-          <p id="csvEmpty" class="hidden text-center text-sm text-slate-400 py-8">Tidak ada pengajuan baru untuk Anda.</p>
-        </div>
-      </div>
-    </section>
-
-    <section data-role-view="MGA" class="space-y-5 hidden">
-      <div class="bg-white rounded-2xl border border-slate-200 shadow-sm p-5 sm:p-6">
-        <div class="flex items-center justify-between gap-2 flex-wrap mb-3">
-          <h2 class="text-base font-bold text-slate-900">Daftar Persetujuan (Tahap MGA)</h2>
-          <div class="flex items-center gap-2">
-            <input type="text" oninput="renderData()" class="approver-search-input px-3 py-1.5 rounded-xl border border-slate-200 text-xs focus:outline-none focus:border-[#00856F]" placeholder="Cari nama / tiket / divisi..." />
-            <button type="button" onclick="syncAllData(true)" class="text-xs font-semibold text-[#00856F] hover:underline flex items-center gap-1">
-              <i data-lucide="refresh-cw" class="w-3.5 h-3.5"></i> Refresh Data
-            </button>
-          </div>
-        </div>
-        <div class="overflow-x-auto">
-          <table class="w-full text-sm">
-            <thead>
-              <tr class="text-left text-[11px] uppercase tracking-wide text-slate-500 border-b border-slate-200">
-                <th class="py-2 px-2">Tiket</th>
-                <th class="py-2 px-2">Pemohon</th>
-                <th class="py-2 px-2">Divisi</th>
-                <th class="py-2 px-2">Jenis Izin</th>
-                <th class="py-2 px-2">Tanggal</th>
-                <th class="py-2 px-2">Status</th>
-                <th class="py-2 px-2 text-right">Aksi</th>
-              </tr>
-            </thead>
-            <tbody id="mgaTableBody"></tbody>
-          </table>
-          <p id="mgaEmpty" class="hidden text-center text-sm text-slate-400 py-8">Tidak ada pengajuan baru untuk Anda.</p>
-        </div>
-      </div>
-    </section>
-
-    <section data-role-view="Admin" class="space-y-5 hidden">
-      <div class="flex items-center gap-2 border-b border-slate-200 flex-wrap">
-        <button type="button" data-hrd-tab="approval" onclick="switchHrdTab('approval')" class="hrd-tab px-4 py-2.5 text-sm font-semibold border-b-2 border-[#00856F] text-[#00856F]">
-          <i data-lucide="check-square" class="w-4 h-4 inline -mt-0.5 mr-1"></i> Persetujuan HRD
-        </button>
-        <button type="button" data-hrd-tab="log" onclick="switchHrdTab('log')" class="hrd-tab px-4 py-2.5 text-sm font-semibold border-b-2 border-transparent text-slate-500 hover:text-slate-800">
-          <i data-lucide="clipboard-list" class="w-4 h-4 inline -mt-0.5 mr-1"></i> List Sudah Izin
-        </button>
-        <button type="button" data-hrd-tab="cuti" onclick="switchHrdTab('cuti')" class="hrd-tab px-4 py-2.5 text-sm font-semibold border-b-2 border-transparent text-slate-500 hover:text-slate-800">
-          <i data-lucide="calendar-days" class="w-4 h-4 inline -mt-0.5 mr-1"></i> Sisa Cuti & Setting Tahunan
-        </button>
-      </div>
-
-      <!-- TAB 1: PERSETUJUAN HRD -->
-      <div id="hrdApprovalTab" class="space-y-4">
-        <div class="bg-white rounded-2xl border border-slate-200 shadow-sm p-5 sm:p-6">
-          <div class="flex items-center justify-between gap-2 flex-wrap mb-3">
-            <h2 class="text-base font-bold text-slate-900">Daftar Persetujuan (Tahap HRD/Admin)</h2>
-            <div class="flex items-center gap-2">
-              <input type="text" oninput="renderData()" class="approver-search-input px-3 py-1.5 rounded-xl border border-slate-200 text-xs focus:outline-none focus:border-[#00856F]" placeholder="Cari nama / tiket / divisi..." />
-              <button type="button" onclick="syncAllData(true)" class="text-xs font-semibold text-[#00856F] hover:underline flex items-center gap-1">
-                <i data-lucide="refresh-cw" class="w-3.5 h-3.5"></i> Refresh Data
-              </button>
-            </div>
-          </div>
-          <div class="overflow-x-auto">
-            <table class="w-full text-sm">
-              <thead>
-                <tr class="text-left text-[11px] uppercase tracking-wide text-slate-500 border-b border-slate-200">
-                  <th class="py-2 px-2">Tiket</th>
-                  <th class="py-2 px-2">Pemohon</th>
-                  <th class="py-2 px-2">Divisi</th>
-                  <th class="py-2 px-2">Jenis Izin</th>
-                  <th class="py-2 px-2">Tanggal</th>
-                  <th class="py-2 px-2">Status</th>
-                  <th class="py-2 px-2 text-right">Aksi</th>
-                </tr>
-              </thead>
-              <tbody id="adminTableBody"></tbody>
-            </table>
-            <p id="adminEmpty" class="hidden text-center text-sm text-slate-400 py-8">Tidak ada pengajuan baru untuk Anda.</p>
-          </div>
-        </div>
-      </div>
-
-      <!-- TAB 2: LIST SUDAH IZIN -->
-      <div id="hrdLogTab" class="hidden space-y-4">
-        <div class="bg-white rounded-2xl border border-slate-200 shadow-sm p-5 sm:p-6">
-          <div class="flex items-center justify-between gap-2 flex-wrap mb-3">
-            <div>
-              <h2 class="text-base font-bold text-slate-900">List Data Izin & Cuti Karyawan</h2>
-              <p class="text-xs text-slate-500">Rekap seluruh pengajuan izin/cuti karyawan lintas bagian (disetujui, diproses, maupun ditolak).</p>
-            </div>
-            <div class="flex items-center gap-2 flex-wrap">
-              <button type="button" onclick="downloadHrdLogCsv()" class="px-3 py-1.5 rounded-xl bg-emerald-50 hover:bg-emerald-100 text-emerald-700 border border-emerald-200 text-xs font-semibold inline-flex items-center gap-1 transition-colors">
-                <i data-lucide="file-spreadsheet" class="w-3.5 h-3.5"></i> Download CSV
-              </button>
-              <button type="button" onclick="downloadHrdLogPdf()" class="px-3 py-1.5 rounded-xl bg-rose-50 hover:bg-rose-100 text-rose-700 border border-rose-200 text-xs font-semibold inline-flex items-center gap-1 transition-colors">
-                <i data-lucide="file-text" class="w-3.5 h-3.5"></i> Download PDF
-              </button>
-              <select id="hrdLogStatusFilter" onchange="renderHrdLeaveLog()" class="px-3 py-1.5 rounded-xl border border-slate-200 text-xs focus:outline-none focus:border-[#00856F]">
-                <option value="ALL">Semua Status</option>
-                <option value="Disetujui">Disetujui</option>
-                <option value="Menunggu">Menunggu / Diproses</option>
-                <option value="Ditolak">Ditolak</option>
-                <option value="Dibatalkan">Dibatalkan</option>
-              </select>
-              <input id="hrdLogSearch" type="text" oninput="renderHrdLeaveLog()" placeholder="Cari nama / bagian / jenis..." class="px-3 py-1.5 rounded-xl border border-slate-200 text-xs focus:outline-none focus:border-[#00856F]" />
-              <button type="button" onclick="syncAllData(true)" class="text-xs font-semibold text-[#00856F] hover:underline flex items-center gap-1">
-                <i data-lucide="refresh-cw" class="w-3.5 h-3.5"></i> Refresh
-              </button>
-            </div>
-          </div>
-          <div class="overflow-x-auto">
-            <table class="w-full text-sm">
-              <thead>
-                <tr class="text-left text-[11px] uppercase tracking-wide text-slate-500 border-b border-slate-200">
-                  <th class="py-2 px-2">Tiket</th>
-                  <th class="py-2 px-2">Nama</th>
-                  <th class="py-2 px-2">Bagian / Devisi</th>
-                  <th class="py-2 px-2">Jenis Izin</th>
-                  <th class="py-2 px-2">Tanggal</th>
-                  <th class="py-2 px-2">Durasi</th>
-                  <th class="py-2 px-2">Status</th>
-                  <th class="py-2 px-2 text-right">Aksi</th>
-                </tr>
-              </thead>
-              <tbody id="hrdLogBody"></tbody>
-            </table>
-            <p id="hrdLogEmpty" class="hidden text-center text-sm text-slate-400 py-8">Belum ada data izin/cuti tercatat.</p>
-          </div>
-        </div>
-      </div>
-
-      <!-- TAB 3: SISA CUTI & SETTING CUTI TAHUNAN -->
-      <div id="hrdCutiTab" class="hidden space-y-4">
-        <div class="bg-white rounded-2xl border border-slate-200 shadow-sm p-5 sm:p-6">
-          <div class="flex items-center justify-between gap-4 flex-wrap pb-4 border-b border-slate-100">
-            <div>
-              <h2 class="text-base font-bold text-slate-900">Setting Jatah Cuti Tahunan & Sisa Cuti Karyawan</h2>
-              <p class="text-xs text-slate-500">Atur jatah cuti tahunan default perusahaan dan pantau pemakaian serta sisa cuti tahunan tiap karyawan.</p>
-            </div>
-            <div class="flex items-center gap-2 bg-emerald-50/70 border border-emerald-200 px-3.5 py-2 rounded-xl">
-              <label for="annualLeaveQuotaInput" class="text-xs font-bold text-slate-700 whitespace-nowrap">Jatah Cuti Tahunan (Hari):</label>
-              <input type="number" id="annualLeaveQuotaInput" min="0" max="60" value="12" class="w-16 px-2 py-1 rounded-lg border border-slate-300 bg-white text-xs font-bold text-slate-800 text-center focus:outline-none focus:border-[#00856F]" />
-              <button type="button" onclick="saveAnnualLeaveQuota()" class="px-3 py-1 rounded-lg bg-[#00856F] hover:bg-[#006b58] text-white text-xs font-semibold transition-colors">Simpan</button>
-            </div>
-          </div>
-
-          <div class="flex items-center justify-between gap-2 flex-wrap mt-4 mb-3">
-            <div class="text-xs text-slate-500">
-              Tahun aktif: <span id="cutiYearLabel" class="font-bold text-slate-700">2026</span> • Dihitung otomatis dari pengajuan <b>Cuti Tahunan</b> yang berstatus <b>Disetujui</b>.
-            </div>
-            <div class="flex items-center gap-2 flex-wrap">
-              <button type="button" onclick="downloadHrdCutiCsv()" class="px-3 py-1.5 rounded-xl bg-emerald-50 hover:bg-emerald-100 text-emerald-700 border border-emerald-200 text-xs font-semibold inline-flex items-center gap-1 transition-colors">
-                <i data-lucide="file-spreadsheet" class="w-3.5 h-3.5"></i> CSV Cuti
-              </button>
-              <button type="button" onclick="downloadHrdCutiPdf()" class="px-3 py-1.5 rounded-xl bg-rose-50 hover:bg-rose-100 text-rose-700 border border-rose-200 text-xs font-semibold inline-flex items-center gap-1 transition-colors">
-                <i data-lucide="file-text" class="w-3.5 h-3.5"></i> PDF Cuti
-              </button>
-              <input id="hrdCutiSearch" type="text" oninput="renderHrdLeaveBalances()" placeholder="Cari nama / bagian / devisi..." class="px-3 py-1.5 rounded-xl border border-slate-200 text-xs focus:outline-none focus:border-[#00856F]" />
-              <button type="button" onclick="resetCustomQuotas()" class="px-2.5 py-1.5 rounded-xl border border-slate-200 text-[11px] font-semibold text-slate-600 hover:bg-slate-100">Reset Override Individu</button>
-            </div>
-          </div>
-
-          <div class="overflow-x-auto">
-            <table class="w-full text-sm">
-              <thead>
-                <tr class="text-left text-[11px] uppercase tracking-wide text-slate-500 border-b border-slate-200">
-                  <th class="py-2 px-2">Nama Karyawan</th>
-                  <th class="py-2 px-2">Bagian / Devisi</th>
-                  <th class="py-2 px-2 text-center">Jatah / Thn</th>
-                  <th class="py-2 px-2 text-center">Cuti Terpakai</th>
-                  <th class="py-2 px-2 text-center">Sisa Cuti</th>
-                  <th class="py-2 px-2 text-right">Ubah Jatah</th>
-                </tr>
-              </thead>
-              <tbody id="hrdCutiBody"></tbody>
-            </table>
-            <p id="hrdCutiEmpty" class="hidden text-center text-sm text-slate-400 py-8">Data karyawan belum tersedia.</p>
-          </div>
-        </div>
-      </div>
-    </section>
+    <footer class="card-footer">
+      <span id="sourceLabel" class="source-label">Spreadsheet: houtech karyawan</span>
+      <button type="button" id="btnPengaturanUrl" class="btn-url-settings">Pengaturan URL</button>
+    </footer>
   </main>
 
-  <footer class="border-t border-slate-200 bg-white py-3 mt-auto">
-    <div class="max-w-7xl mx-auto px-4 sm:px-6 text-center text-[11px] text-slate-400">
-      &copy; <span id="footerYear"></span> Houtech Indonesia — e-Izin HTI
-    </div>
-  </footer>
-</div>
+  <!-- Modal Pengaturan URL -->
+  <div id="urlModal" class="modal-backdrop" role="dialog" aria-modal="true" aria-labelledby="urlModalTitle">
+    <div class="modal-dialog">
+      <h2 id="urlModalTitle" class="modal-title">Pengaturan URL Data Spreadsheet</h2>
+      <p class="modal-desc">
+        Masukkan URL Web App Google Apps Script (<code>/exec</code>) atau URL ekspor CSV/JSON yang valid. Jika kosong, sistem menggunakan data lokal/demo agar tidak macet.
+      </p>
 
-<!-- ==================== MODALS ==================== -->
-<div id="spreadsheetConfigModal" style="display: none;" class="fixed inset-0 z-50 hidden items-center justify-center p-4 bg-slate-900/60 backdrop-blur-sm no-print">
-  <div class="bg-white rounded-2xl max-w-xl w-full max-h-[90vh] overflow-y-auto shadow-2xl border border-slate-200">
-    <div class="px-6 py-4 border-b border-slate-200 flex items-center justify-between sticky top-0 bg-white z-10">
-      <div class="flex items-center gap-2">
-        <i data-lucide="sheet" class="w-5 h-5 text-emerald-600"></i>
-        <h3 class="font-bold text-base sm:text-lg text-slate-900">Pengaturan Spreadsheet</h3>
+      <div class="field-group" style="margin-bottom: 12px;">
+        <label for="inputSheetTitle" class="field-label">Label Spreadsheet (Opsional)</label>
+        <input
+          id="inputSheetTitle"
+          type="text"
+          class="input-control"
+          placeholder="houtech karyawan"
+        />
       </div>
-      <button type="button" onclick="closeSpreadsheetConfigModal()" class="p-2 text-slate-400 hover:text-slate-600 hover:bg-slate-100 rounded-xl transition-colors">
-        <i data-lucide="x" class="w-5 h-5"></i>
-      </button>
-    </div>
-    <div class="p-6 space-y-4 text-xs sm:text-sm text-slate-600">
-      <div>
-        <label for="spreadsheetUrlInput" class="block text-xs font-bold text-slate-700 mb-1.5">Google Apps Script Web App URL</label>
-        <input type="url" id="spreadsheetUrlInput" value="https://script.google.com/macros/s/AKfycby50Le3LRMWZ7RoECRi14-456Vybf6Zws0hFs9aYFyEh_Tz0BmmhoCZknExcI5jZNb8/exec" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 font-mono text-xs text-slate-800 focus:outline-none focus:border-emerald-600" />
+
+      <div class="field-group" style="margin-bottom: 0;">
+        <label for="inputEndpointUrl" class="field-label">URL Web App / Spreadsheet</label>
+        <input
+          id="inputEndpointUrl"
+          type="url"
+          class="input-control"
+          placeholder="https://script.google.com/macros/s/.../exec"
+        />
       </div>
-      <div id="connTestResult" class="hidden p-3 rounded-xl border text-xs font-mono whitespace-pre-wrap break-all"></div>
-      <div class="flex items-center justify-between gap-2 pt-2 flex-wrap">
-        <div class="flex items-center gap-2">
-          <button type="button" onclick="testSpreadsheetConnection()" class="px-3 py-2 rounded-xl border border-emerald-200 bg-emerald-50 text-emerald-700 hover:bg-emerald-100 text-xs font-semibold transition-colors">Tes Koneksi</button>
-          <button type="button" onclick="resetSpreadsheetConfig()" class="px-3 py-2 rounded-xl border border-slate-200 text-slate-500 hover:bg-slate-100 text-xs font-semibold transition-colors">Reset Default</button>
-        </div>
-        <div class="flex items-center gap-2">
-          <button type="button" onclick="closeSpreadsheetConfigModal()" class="px-4 py-2 rounded-xl border border-slate-300 text-slate-700 hover:bg-slate-100 text-xs font-semibold transition-colors">Batal</button>
-          <button type="button" onclick="saveSpreadsheetConfig()" class="px-4 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-semibold transition-colors">Simpan URL</button>
-        </div>
+
+      <div class="modal-actions">
+        <button type="button" id="btnResetDefaultUrl" class="btn-secondary">Reset Default</button>
+        <button type="button" id="btnBatalUrl" class="btn-secondary">Batal</button>
+        <button type="button" id="btnSimpanUrl" class="btn-primary-sm">Simpan &amp; Muat</button>
       </div>
     </div>
   </div>
-</div>
 
-<div id="detailModal" style="display: none;" class="fixed inset-0 z-50 hidden items-center justify-center p-4 bg-slate-900/60 backdrop-blur-sm no-print">
-  <div class="bg-white rounded-2xl max-w-2xl w-full max-h-[90vh] overflow-y-auto shadow-2xl border border-slate-200">
-    <div class="px-6 py-4 border-b border-slate-200 flex items-center justify-between sticky top-0 bg-white z-10">
-      <div class="flex items-center gap-2">
-        <i data-lucide="file-text" class="w-5 h-5 text-[#00856F]"></i>
-        <h3 class="font-bold text-base sm:text-lg text-slate-900">Detail Pengajuan</h3>
-      </div>
-      <button type="button" onclick="closeDetailModal()" class="p-2 text-slate-400 hover:text-slate-600 hover:bg-slate-100 rounded-xl transition-colors">
-        <i data-lucide="x" class="w-5 h-5"></i>
-      </button>
-    </div>
-    <div id="detailBody" class="p-6 space-y-4 text-sm"></div>
-  </div>
-</div>
+  <script>
+    (() => {
+      const STORAGE_URL_KEY = "eizin_hti_endpoint_url_v1";
+      const STORAGE_LABEL_KEY = "eizin_hti_sheet_label_v1";
+      const DEFAULT_SHEET_LABEL = "houtech karyawan";
+      const DEFAULT_ENDPOINT_URL = ""; // Isi URL Web App / API jika ingin default otomatis
+      const FETCH_TIMEOUT_MS = 9000;
 
-<div id="editRequestModal" style="display: none;" class="fixed inset-0 z-50 hidden items-center justify-center p-4 bg-slate-900/60 backdrop-blur-sm no-print">
-  <div class="bg-white rounded-2xl max-w-lg w-full max-h-[90vh] overflow-y-auto shadow-2xl border border-slate-200">
-    <div class="px-6 py-4 border-b border-slate-200 flex items-center justify-between sticky top-0 bg-white z-10">
-      <div class="flex items-center gap-2">
-        <i data-lucide="calendar-edit" class="w-5 h-5 text-[#00856F]"></i>
-        <h3 class="font-bold text-base sm:text-lg text-slate-900">Ganti Tanggal / Edit Pengajuan</h3>
-      </div>
-      <button type="button" onclick="closeEditOwnRequestModal()" class="p-2 text-slate-400 hover:text-slate-600 hover:bg-slate-100 rounded-xl transition-colors">
-        <i data-lucide="x" class="w-5 h-5"></i>
-      </button>
-    </div>
-    <form onsubmit="event.preventDefault(); saveEditOwnRequest();" class="p-6 space-y-4 text-sm">
-      <input type="hidden" id="editTicketId" />
-      <div class="p-3 rounded-xl bg-slate-50 border border-slate-200 text-xs text-slate-600">
-        Tiket: <span id="editTicketLabel" class="font-mono font-bold text-slate-800">-</span> • Hanya dapat diubah selama belum disetujui SV.
-      </div>
-      <div>
-        <label class="block text-xs font-bold text-slate-700 mb-1">Jenis Cuti / Izin</label>
-        <select id="editLeaveType" onchange="onEditLeaveTypeChange()" required class="w-full px-3.5 py-2 rounded-xl border border-slate-300 text-sm focus:outline-none focus:border-[#00856F]">
-          <option value="Izin Sakit">Izin Sakit</option>
-          <option value="Cuti Tahunan">Cuti Tahunan</option>
-          <option value="Izin Keperluan Pribadi">Izin Keperluan Pribadi</option>
-          <option value="Izin Datang Terlambat">Izin Datang Terlambat</option>
-          <option value="Izin Pulang Cepat">Izin Pulang Cepat</option>
-          <option value="Dinas Luar">Dinas Luar</option>
-        </select>
-      </div>
-      <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
-        <div>
-          <label class="block text-xs font-bold text-slate-700 mb-1">Tanggal Mulai <span class="text-rose-500">*</span></label>
-          <input type="date" id="editStartDate" onchange="recalcEditDuration()" required class="w-full px-3.5 py-2 rounded-xl border border-slate-300 text-sm focus:outline-none focus:border-[#00856F]" />
-        </div>
-        <div>
-          <label class="block text-xs font-bold text-slate-700 mb-1">Tanggal Selesai <span class="text-rose-500">*</span></label>
-          <input type="date" id="editEndDate" onchange="recalcEditDuration()" required class="w-full px-3.5 py-2 rounded-xl border border-slate-300 text-sm focus:outline-none focus:border-[#00856F]" />
-        </div>
-      </div>
-      <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
-        <div>
-          <label class="block text-xs font-bold text-slate-700 mb-1">Durasi (Hari)</label>
-          <input id="editDurationDays" readonly class="w-full px-3.5 py-2 rounded-xl border border-slate-200 bg-slate-50 text-sm text-slate-600" />
-        </div>
-        <div id="editTimeWrapper" class="hidden">
-          <label id="editTimeLabel" class="block text-xs font-bold text-slate-700 mb-1">Jam</label>
-          <input type="time" id="editTimeRange" class="w-full px-3.5 py-2 rounded-xl border border-slate-300 text-sm focus:outline-none focus:border-[#00856F]" />
-        </div>
-      </div>
-      <div>
-        <label class="block text-xs font-bold text-slate-700 mb-1">Alasan / Keterangan <span class="text-rose-500">*</span></label>
-        <textarea id="editReason" rows="3" required class="w-full px-3.5 py-2 rounded-xl border border-slate-300 text-sm focus:outline-none focus:border-[#00856F]"></textarea>
-      </div>
-      <div class="flex justify-end gap-2 pt-2 border-t">
-        <button type="button" onclick="closeEditOwnRequestModal()" class="px-4 py-2 rounded-xl border border-slate-300 text-slate-700 hover:bg-slate-100 text-xs font-semibold">Batal</button>
-        <button type="submit" class="px-4 py-2 rounded-xl bg-[#00856F] hover:bg-[#006b58] text-white text-xs font-semibold">Simpan Perubahan</button>
-      </div>
-    </form>
-  </div>
-</div>
+      // Data contoh lokal agar aplikasi tetap responsif saat URL belum diisi atau gagal diakses
+      const FALLBACK_USERS = [
+        { nama: "Junaedi Sholeh", role: "Karyawan", password: "123", bagian: "IT / Admin" },
+        { nama: "Erni", role: "SV", password: "123", bagian: "Purchasing" },
+        { nama: "Hanif", role: "CSV", password: "123", bagian: "Warehouse" },
+        { nama: "Rofik", role: "MGA", password: "123", bagian: "Production" },
+        { nama: "Anis", role: "HRD", password: "123", bagian: "HRD" }
+      ];
 
-<div id="printArea" class="hidden"></div>
+      const state = {
+        role: "Karyawan",
+        users: [],
+        isLoading: false
+      };
 
-<!-- ==================== SCRIPT ==================== -->
-<script>
-const STORAGE_KEY_SESSION = 'hti_eizin_session_v3';
-const STORAGE_KEY_SHEET_URL = 'hti_eizin_spreadsheet_url_v1';
-const STORAGE_KEY_REQUESTS = 'hti_eizin_requests_v1';
-const STORAGE_KEY_ANNUAL_QUOTA = 'hti_eizin_annual_quota_v1';
-const STORAGE_KEY_CUSTOM_QUOTAS = 'hti_eizin_custom_quotas_v1';
-const DEFAULT_SPREADSHEET_WEBHOOK_URL = 'https://script.google.com/macros/s/AKfycby50Le3LRMWZ7RoECRi14-456Vybf6Zws0hFs9aYFyEh_Tz0BmmhoCZknExcI5jZNb8/exec';
+      const els = {
+        roleButtons: Array.from(document.querySelectorAll(".role-btn")),
+        roleDescription: document.getElementById("roleDescription"),
+        loginForm: document.getElementById("loginForm"),
+        namaInput: document.getElementById("namaLengkap"),
+        passwordInput: document.getElementById("passwordInput"),
+        datalistNama: document.getElementById("daftarNamaSheet"),
+        statusMemuat: document.getElementById("statusMemuat"),
+        btnMuatUlang: document.getElementById("btnMuatUlang"),
+        btnLogin: document.getElementById("btnLogin"),
+        feedbackBox: document.getElementById("feedbackBox"),
+        sessionPanel: document.getElementById("sessionPanel"),
+        sessionTitle: document.getElementById("sessionTitle"),
+        sessionDetail: document.getElementById("sessionDetail"),
+        btnLogout: document.getElementById("btnLogout"),
+        sourceLabel: document.getElementById("sourceLabel"),
+        btnPengaturanUrl: document.getElementById("btnPengaturanUrl"),
+        urlModal: document.getElementById("urlModal"),
+        inputSheetTitle: document.getElementById("inputSheetTitle"),
+        inputEndpointUrl: document.getElementById("inputEndpointUrl"),
+        btnResetDefaultUrl: document.getElementById("btnResetDefaultUrl"),
+        btnBatalUrl: document.getElementById("btnBatalUrl"),
+        btnSimpanUrl: document.getElementById("btnSimpanUrl")
+      };
 
-let currentUser = null;
-let leaveRequests = [];
-let cachedEmployees = [];
-let isFetchingEmployees = false;
-let jsonpCleanupFn = null;
-let activeSuggestionIndex = -1;
+      function safeGetStorage(key, fallback = "") {
+        try {
+          const val = localStorage.getItem(key);
+          return val !== null ? val : fallback;
+        } catch (err) {
+          console.warn("Storage tidak tersedia:", err);
+          return fallback;
+        }
+      }
 
-// ==================== UTILITIES ====================
-function loadLocalRequests() {
-  try { const raw = localStorage.getItem(STORAGE_KEY_REQUESTS); return raw ? JSON.parse(raw) : []; } catch (e) { return []; }
-}
-function saveLocalRequestsToStorage(arr) {
-  try { localStorage.setItem(STORAGE_KEY_REQUESTS, JSON.stringify(arr)); } catch (e) {}
-}
-function loadSession() {
-  try { const raw = localStorage.getItem(STORAGE_KEY_SESSION); return raw ? JSON.parse(raw) : null; } catch (e) { return null; }
-}
-function saveSession(user) {
-  try { localStorage.setItem(STORAGE_KEY_SESSION, JSON.stringify(user)); } catch (e) {}
-}
-function escapeHtml(str) {
-  return String(str ?? '')
-    .replace(/&/g, '&amp;')
-    .replace(/</g, '&lt;')
-    .replace(/>/g, '&gt;')
-    .replace(/"/g, '&quot;')
-    .replace(/'/g, '&#39;');
-}
-function showToast(message, type = 'info') {
-  const colorMap = { success: 'bg-emerald-600', error: 'bg-rose-600', info: 'bg-slate-800' };
-  const el = document.createElement('div');
-  el.className = `fixed top-4 right-4 z-[9999] px-4 py-3 rounded-xl text-white text-sm font-semibold shadow-2xl transition-all duration-300 ${colorMap[type] || colorMap.info}`;
-  el.style.maxWidth = '340px';
-  el.textContent = message;
-  document.body.appendChild(el);
-  setTimeout(() => {
-    el.style.opacity = '0';
-    el.style.transform = 'translateY(-10px)';
-    setTimeout(() => el.remove(), 350);
-  }, 2800);
-}
-function safeRenderIcons() {
-  try { if (window.lucide && typeof window.lucide.createIcons === 'function') window.lucide.createIcons(); } catch (err) {}
-}
-function setSyncStatus(status, label) {
-  const dot = document.getElementById('syncDot');
-  const txt = document.getElementById('syncText');
-  if (!dot || !txt) return;
-  dot.className = 'w-2 h-2 rounded-full ' + (
-    status === 'syncing' ? 'bg-amber-500 animate-ping' :
-    status === 'error' ? 'bg-rose-500' : 'bg-[#00856F]'
-  );
-  txt.textContent = label;
-}
-
-// ==================== BAGIAN / MULTI-BACKUP HELPER ====================
-function expandDeptToken(token) {
-  let t = String(token || '').toLowerCase().replace(/\s+/g, '').trim();
-  if (!t) return [];
-  if (/^p[1-4]-[1-4]$/.test(t)) {
-    const start = Number(t[1]);
-    const end = Number(t[3]);
-    if (start <= end) {
-      const list = [];
-      for (let i = start; i <= end; i++) list.push('p' + i);
-      return list;
-    }
-  }
-  return [t];
-}
-
-function parseDepartmentList(deptValue) {
-  const raw = String(deptValue || '').trim().toLowerCase();
-  if (!raw || raw === '-') return [];
-  const normalized = raw.replace(/\s*(?:&|dan|\+|\/|,|;|\|)\s*/g, ',');
-  const parts = normalized.split(',').map(s => s.trim()).filter(Boolean);
-  const tokens = new Set();
-  parts.forEach(part => {
-    expandDeptToken(part).forEach(exp => tokens.add(exp));
-  });
-  return Array.from(tokens);
-}
-
-function departmentMatches(requestDept, approverDept) {
-  const reqTokens = parseDepartmentList(requestDept);
-  const appTokens = parseDepartmentList(approverDept);
-  if (reqTokens.length === 0 || appTokens.length === 0) return false;
-
-  return appTokens.some(appToken => reqTokens.includes(appToken));
-}
-
-// ==================== API & SPREADSHEET CONFIG ====================
-function getSpreadsheetWebhookUrl() {
-  try {
-    const raw = localStorage.getItem(STORAGE_KEY_SHEET_URL);
-    return (raw && raw.startsWith('https://script.google.com/')) ? raw : DEFAULT_SPREADSHEET_WEBHOOK_URL;
-  } catch (e) { return DEFAULT_SPREADSHEET_WEBHOOK_URL; }
-}
-
-window.openSpreadsheetConfigModal = function() {
-  const input = document.getElementById('spreadsheetUrlInput');
-  if (input) input.value = getSpreadsheetWebhookUrl();
-  const modal = document.getElementById('spreadsheetConfigModal');
-  modal.style.display = 'flex';
-  modal.classList.remove('hidden');
-  safeRenderIcons();
-};
-
-window.closeSpreadsheetConfigModal = function() {
-  const modal = document.getElementById('spreadsheetConfigModal');
-  modal.style.display = 'none';
-  modal.classList.add('hidden');
-};
-
-window.saveSpreadsheetConfig = function() {
-  const input = document.getElementById('spreadsheetUrlInput');
-  const url = (input?.value || '').trim();
-  if (!url.startsWith('https://script.google.com/')) {
-    showToast('URL harus diawali https://script.google.com/', 'error');
-    return;
-  }
-  try { localStorage.setItem(STORAGE_KEY_SHEET_URL, url); } catch (e) {}
-  cachedEmployees = [];
-  closeSpreadsheetConfigModal();
-  showToast('URL Spreadsheet berhasil disimpan.', 'success');
-  loadEmployees(true);
-};
-
-window.resetSpreadsheetConfig = function() {
-  try { localStorage.removeItem(STORAGE_KEY_SHEET_URL); } catch (e) {}
-  const input = document.getElementById('spreadsheetUrlInput');
-  if (input) input.value = DEFAULT_SPREADSHEET_WEBHOOK_URL;
-  cachedEmployees = [];
-  showToast('URL dikembalikan ke default.', 'info');
-};
-
-function fetchJSONP(url) {
-  return new Promise((resolve, reject) => {
-    const callbackName = 'jsonp_' + Math.round(100000 * Math.random()) + '_' + Date.now();
-    const script = document.createElement('script');
-    const timeout = setTimeout(() => { cleanup(); reject(new Error('Timeout koneksi ke server (12 detik).')); }, 12000);
-
-    window[callbackName] = function(data) {
-      clearTimeout(timeout);
-      cleanup();
-      resolve(data);
-    };
-
-    function cleanup() {
-      if (script.parentNode) script.parentNode.removeChild(script);
-      delete window[callbackName];
-      if (jsonpCleanupFn === cleanup) jsonpCleanupFn = null;
-    }
-    jsonpCleanupFn = cleanup;
-
-    script.src = url + (url.indexOf('?') >= 0 ? '&' : '?') + 'callback=' + callbackName + '&_t=' + Date.now();
-    script.onerror = function() {
-      clearTimeout(timeout);
-      cleanup();
-      reject(new Error('Gagal memuat skrip JSONP. Periksa akses deploy Apps Script ("Anyone") & format output doGet.'));
-    };
-    document.body.appendChild(script);
-  });
-}
-
-async function fetchApiData(url) {
-  try {
-    return await fetchJSONP(url);
-  } catch (jsonpErr) {
-    const res = await fetch(url + (url.indexOf('?') >= 0 ? '&' : '?') + '_t=' + Date.now(), {
-      method: 'GET',
-      cache: 'no-store'
-    });
-    if (!res.ok) {
-      throw new Error(`HTTP ${res.status}: ${jsonpErr.message}`);
-    }
-    const text = await res.text();
-    try {
-      return JSON.parse(text);
-    } catch (_) {
-      throw jsonpErr;
-    }
-  }
-}
-
-function pickField(obj, keys, fallback = '') {
-  if (!obj || typeof obj !== 'object') return fallback;
-  for (const k of keys) {
-    if (obj[k] !== undefined && obj[k] !== null && String(obj[k]).trim() !== '') {
-      return obj[k];
-    }
-  }
-  const lowerMap = {};
-  Object.keys(obj).forEach(k => { lowerMap[k.toLowerCase().trim()] = obj[k]; });
-  for (const k of keys) {
-    const lk = k.toLowerCase().trim();
-    if (lowerMap[lk] !== undefined && lowerMap[lk] !== null && String(lowerMap[lk]).trim() !== '') {
-      return lowerMap[lk];
-    }
-  }
-  return fallback;
-}
-
-function normalizeEmployee(u) {
-  return {
-    NAMA: String(pickField(u, ['NAMA', 'Nama', 'Nama Lengkap', 'name', 'nama'], '')).trim(),
-    PASSWORD: String(pickField(u, ['PASSWORD', 'Password', 'password', 'pass'], '')).trim(),
-    HAK_AKSES: String(pickField(u, ['HAK_AKSES', 'HAK AKSES', 'Hak Akses', 'Role', 'role', 'Akses', 'akses'], 'Karyawan')).trim(),
-    BAGIAN: String(pickField(u, ['BAGIAN', 'Bagian', 'Bagian Global', 'DEVISI', 'Devisi', 'DIVISI', 'Divisi', 'Department', 'department'], '-')).trim(),
-    DIVISI: String(pickField(u, ['DEVISI', 'Devisi', 'devisi', 'DIVISI', 'Divisi', 'divisi', 'Sub Bagian', 'BAGIAN', 'Bagian'], '-')).trim(),
-    JABATAN: String(pickField(u, ['JABATAN', 'Jabatan', 'jabatan', 'Position', 'position'], '-')).trim()
-  };
-}
-
-function normalizeRequest(r) {
-  return {
-    ticketId: String(pickField(r, ['ticketId', 'ticket_id', 'No Tiket', 'No. Tiket', 'Tiket', 'TIKET', 'ID', 'id'], '')).trim(),
-    fullName: String(pickField(r, ['fullName', 'full_name', 'Nama Lengkap', 'Nama', 'NAMA', 'Pemohon', 'pemohon'], '')).trim(),
-    employeeId: String(pickField(r, ['employeeId', 'employee_id', 'NIK', 'nik', 'Nama Lengkap', 'Nama', 'NAMA'], '')).trim(),
-    department: String(pickField(r, ['Bagian', 'BAGIAN', 'department', 'Devisi', 'DEVISI', 'Divisi', 'divisi'], '-')).trim(),
-    divisiDetail: String(pickField(r, ['Devisi', 'DEVISI', 'devisi', 'Divisi', 'divisi', 'DIVISI', 'Bagian', 'BAGIAN'], '-')).trim(),
-    position: String(pickField(r, ['position', 'Jabatan', 'jabatan', 'JABATAN'], '-')).trim(),
-    leaveType: String(pickField(r, ['leaveType', 'leave_type', 'Jenis Izin', 'Jenis', 'jenis'], '-')).trim(),
-    startDate: String(pickField(r, ['startDate', 'start_date', 'Tgl Mulai', 'Tanggal Mulai', 'Mulai', 'tanggal_mulai'], '')).trim(),
-    endDate: String(pickField(r, ['endDate', 'end_date', 'Tgl Selesai', 'Tanggal Selesai', 'Selesai', 'tanggal_selesai'], '')).trim(),
-    durationDays: Number(pickField(r, ['durationDays', 'duration_days', 'Durasi (Hari)', 'Durasi', 'durasi'], 0)) || 0,
-    timeRange: String(pickField(r, ['timeRange', 'time_range', 'Jam', 'jam'], '-')).trim() || '-',
-    reason: String(pickField(r, ['reason', 'Alasan', 'alasan', 'Keterangan', 'keterangan'], '')).trim(),
-    statusSV: String(pickField(r, ['statusSV', 'status_sv', 'Status SV', 'SV'], 'Menunggu')).trim(),
-    catatanSV: String(pickField(r, ['catatanSV', 'catatan_sv', 'Catatan SV'], '')).trim(),
-    statusMGA: String(pickField(r, ['statusMGA', 'status_mga', 'Status MGA', 'MGA'], '-')).trim(),
-    catatanMGA: String(pickField(r, ['catatanMGA', 'catatan_mga', 'Catatan MGA'], '')).trim(),
-    statusCSV: String(pickField(r, ['statusCSV', 'status_csv', 'Status CSV', 'CSV'], '-')).trim(),
-    catatanCSV: String(pickField(r, ['catatanCSV', 'catatan_csv', 'Catatan CSV'], '')).trim(),
-    statusHRD: String(pickField(r, ['statusHRD', 'status_hrd', 'Status HRD', 'HRD'], '-')).trim(),
-    catatanHRD: String(pickField(r, ['catatanHRD', 'catatan_hrd', 'Catatan HRD'], '')).trim(),
-    statusAkhir: String(pickField(r, ['statusAkhir', 'status_akhir', 'Status Akhir', 'Status', 'status'], 'Menunggu')).trim(),
-    createdAt: String(pickField(r, ['createdAt', 'created_at', 'Timestamp', 'timestamp', 'Tanggal Pengajuan'], '')).trim()
-  };
-}
-
-// ==================== ROLE & HAK AKSES ====================
-function getAvailableStagesForDepartment(deptName) {
-  const stagesInDept = new Set();
-
-  if (Array.isArray(cachedEmployees) && cachedEmployees.length > 0) {
-    cachedEmployees.forEach(u => {
-      if (departmentMatches(deptName, u.BAGIAN)) {
-        const roles = getEffectiveRolesForEmployee(u.HAK_AKSES, u.JABATAN);
-        roles.forEach(r => {
-          if (r === 'SV' || r === 'CSV' || r === 'MGA' || r === 'Admin') {
-            stagesInDept.add(r);
+      function safeSetStorage(key, value) {
+        try {
+          if (value) {
+            localStorage.setItem(key, value);
+          } else {
+            localStorage.removeItem(key);
           }
-        });
-      }
-    });
-  }
-
-  const ordered = ['SV', 'CSV', 'MGA', 'Admin'].filter(r => stagesInDept.has(r));
-  if (ordered.length === 0) {
-    return ['SV', 'Admin'];
-  }
-  return ordered;
-}
-
-function stageToPendingStatus(stage) {
-  if (stage === 'SV') return 'Menunggu SV';
-  if (stage === 'CSV') return 'Menunggu CSV';
-  if (stage === 'MGA') return 'Menunggu MGA';
-  if (stage === 'Admin') return 'Menunggu HRD';
-  return 'Menunggu SV';
-}
-
-const ROLE_RANK = {
-  'Karyawan': 1,
-  'SV': 2,
-  'CSV': 3,
-  'MGA': 4,
-  'Admin': 5
-};
-
-function getEffectiveRolesForEmployee(rawRole, rawJabatan = '') {
-  const r = String(rawRole || '').trim().toLowerCase();
-  const j = String(rawJabatan || '').trim().toLowerCase();
-
-  let highestRole = 'Karyawan';
-  if (r.includes('admin') || r.includes('hrd')) {
-    highestRole = 'Admin';
-  } else if (r.includes('mga') || j.includes('mga') || j.includes('manager')) {
-    highestRole = 'MGA';
-  } else if (r.includes('csv') || j.includes('csv') || j.includes('chief supervisor')) {
-    highestRole = 'CSV';
-  } else if (r.includes('sv') || r.includes('supervisor') || j.startsWith('supervisor')) {
-    highestRole = 'SV';
-  }
-
-  const maxRank = ROLE_RANK[highestRole] || 1;
-  return Object.keys(ROLE_RANK).filter(roleName => ROLE_RANK[roleName] <= maxRank);
-}
-
-function canUseLoginRole(user, chosenRole) {
-  if (!chosenRole) return true;
-  const allowed = getEffectiveRolesForEmployee(user?.HAK_AKSES, user?.JABATAN);
-  return allowed.includes(chosenRole);
-}
-
-function formatRoleBadgeText(user) {
-  const allowed = getEffectiveRolesForEmployee(user?.HAK_AKSES, user?.JABATAN);
-  const labels = allowed.map(r => r === 'Admin' ? 'HRD' : r);
-  return labels.join(' + ');
-}
-
-window.selectLoginRole = function(role) {
-  const input = document.getElementById('loginRole');
-  if (input) input.value = role;
-  document.querySelectorAll('.role-opt-btn').forEach(btn => {
-    const active = btn.getAttribute('data-role-opt') === role;
-    btn.className = active
-      ? 'role-opt-btn py-2 px-1.5 rounded-lg text-xs font-bold bg-[#00856F] text-white shadow-xs transition-all'
-      : 'role-opt-btn py-2 px-1.5 rounded-lg text-xs font-bold text-slate-600 hover:bg-white/70 transition-all';
-  });
-  const nameVal = document.getElementById('loginName')?.value || '';
-  if (nameVal) handleNameInput(nameVal);
-};
-
-// ==================== AUTOCOMPLETE ====================
-async function loadEmployees(force = false) {
-  if (!force && (cachedEmployees.length > 0 || isFetchingEmployees)) return;
-  if (isFetchingEmployees) return;
-  isFetchingEmployees = true;
-  updateAutocompleteStatus('Memuat data karyawan...');
-
-  try {
-    const apiUrl = getSpreadsheetWebhookUrl();
-    const data = await fetchApiData(`${apiUrl}?action=getEmployees`);
-    const rawList = Array.isArray(data) ? data : (Array.isArray(data?.data) ? data.data : null);
-    if (Array.isArray(rawList)) {
-      cachedEmployees = rawList.map(normalizeEmployee).filter(u => u.NAMA);
-      updateAutocompleteStatus(`Data siap (${cachedEmployees.length} karyawan)`);
-    } else {
-      throw new Error(data?.error || data?.message || 'Endpoint belum mengembalikan daftar karyawan.');
-    }
-  } catch (error) {
-    updateAutocompleteStatus(`Gagal memuat (${error.message}). Klik kolom nama untuk coba lagi.`, true);
-  } finally {
-    isFetchingEmployees = false;
-  }
-}
-
-function updateAutocompleteStatus(text, isError = false) {
-  const el = document.getElementById('autocompleteStatus');
-  if (!el) return;
-  el.textContent = text;
-  el.className = `text-[10px] mt-1 font-medium ${isError ? 'text-rose-500' : 'text-slate-400'}`;
-}
-
-window.handleNameFocus = function() {
-  if (cachedEmployees.length === 0) loadEmployees(true);
-  const val = document.getElementById('loginName').value;
-  if (val) handleNameInput(val);
-};
-
-window.handleNameInput = function(val) {
-  const listEl = document.getElementById('nameSuggestions');
-  activeSuggestionIndex = -1;
-  if (!val) { listEl.classList.add('hidden'); return; }
-  const search = val.toLowerCase().trim();
-
-  if (cachedEmployees.length === 0) {
-    listEl.innerHTML = `<li class="px-4 py-2 text-sm text-slate-500 italic">Memuat data...</li>`;
-    listEl.classList.remove('hidden');
-    return;
-  }
-
-  const selectedRole = (document.getElementById('loginRole')?.value || 'Karyawan').trim();
-  const roleMatches = cachedEmployees.filter(u =>
-    canUseLoginRole(u, selectedRole) && String(u['NAMA'] || '').toLowerCase().includes(search)
-  );
-  const filtered = roleMatches.length > 0
-    ? roleMatches
-    : cachedEmployees.filter(u => String(u['NAMA'] || '').toLowerCase().includes(search));
-
-  if (filtered.length === 0) {
-    listEl.innerHTML = `<li class="px-4 py-2 text-sm text-slate-500 italic">Nama tidak ditemukan</li>`;
-    listEl.classList.remove('hidden');
-    return;
-  }
-
-  listEl.innerHTML = filtered.map((u, idx) => `
-    <li data-suggestion-idx="${idx}"
-        data-suggestion-name="${escapeHtml(String(u['NAMA'] || '').trim())}"
-        onclick="selectName(this.getAttribute('data-suggestion-name'))"
-        class="suggestion-item px-4 py-2 cursor-pointer text-sm text-slate-700 border-b border-slate-100 last:border-0 hover:bg-[#e6f5f2]">
-      ${escapeHtml(u['NAMA'])} <span class="text-[10px] text-slate-400">(${escapeHtml(formatRoleBadgeText(u))})</span>
-    </li>
-  `).join('');
-  listEl.classList.remove('hidden');
-};
-
-window.handleNameKeydown = function(e) {
-  const listEl = document.getElementById('nameSuggestions');
-  if (!listEl || listEl.classList.contains('hidden')) return;
-  const items = listEl.querySelectorAll('.suggestion-item');
-  if (!items.length) return;
-
-  if (e.key === 'ArrowDown') {
-    e.preventDefault();
-    activeSuggestionIndex = (activeSuggestionIndex + 1) % items.length;
-    highlightSuggestion(items);
-  } else if (e.key === 'ArrowUp') {
-    e.preventDefault();
-    activeSuggestionIndex = (activeSuggestionIndex - 1 + items.length) % items.length;
-    highlightSuggestion(items);
-  } else if (e.key === 'Enter' && activeSuggestionIndex >= 0) {
-    e.preventDefault();
-    const chosen = items[activeSuggestionIndex];
-    if (chosen) selectName(chosen.getAttribute('data-suggestion-name'));
-  } else if (e.key === 'Escape') {
-    listEl.classList.add('hidden');
-    activeSuggestionIndex = -1;
-  }
-};
-
-function highlightSuggestion(items) {
-  items.forEach((el, idx) => {
-    el.classList.toggle('bg-[#e6f5f2]', idx === activeSuggestionIndex);
-    el.classList.toggle('font-semibold', idx === activeSuggestionIndex);
-    if (idx === activeSuggestionIndex) el.scrollIntoView({ block: 'nearest' });
-  });
-}
-
-window.selectName = function(name) {
-  document.getElementById('loginName').value = name;
-  document.getElementById('nameSuggestions').classList.add('hidden');
-  activeSuggestionIndex = -1;
-  document.getElementById('loginPassword').focus();
-};
-
-document.addEventListener('click', function(e) {
-  const container = document.getElementById('nameSuggestions')?.parentElement;
-  if (container && !container.contains(e.target)) {
-    document.getElementById('nameSuggestions').classList.add('hidden');
-    activeSuggestionIndex = -1;
-  }
-});
-
-// ==================== LOGIN ====================
-window.cancelLogin = function() {
-  if (jsonpCleanupFn) { jsonpCleanupFn(); jsonpCleanupFn = null; }
-  document.getElementById('btnLogin').innerHTML = 'Login Sekarang';
-  document.getElementById('btnLogin').disabled = false;
-  document.getElementById('btnCancel').classList.add('hidden');
-};
-
-window.manualLogin = async function() {
-  const nameInput = document.getElementById('loginName').value.trim();
-  const passwordInput = document.getElementById('loginPassword').value.trim();
-  const loginBtn = document.getElementById('btnLogin');
-  const cancelBtn = document.getElementById('btnCancel');
-
-  if (!nameInput || !passwordInput) { showToast('Nama dan Password wajib diisi.', 'error'); return; }
-
-  loginBtn.innerHTML = 'Memeriksa data...';
-  loginBtn.disabled = true;
-  cancelBtn.classList.remove('hidden');
-
-  try {
-    const apiUrl = getSpreadsheetWebhookUrl();
-    if (cachedEmployees.length === 0) {
-      const data = await fetchApiData(`${apiUrl}?action=getEmployees`);
-      const rawList = Array.isArray(data) ? data : (Array.isArray(data?.data) ? data.data : null);
-      if (!Array.isArray(rawList)) throw new Error(data?.error || 'Format data karyawan tidak valid.');
-      cachedEmployees = rawList.map(normalizeEmployee).filter(u => u.NAMA);
-    }
-
-    const user = cachedEmployees.find(u => String(u['NAMA']).trim().toLowerCase() === nameInput.toLowerCase());
-    if (!user) throw new Error('Nama tidak ditemukan.');
-    if (String(user['PASSWORD']).trim() !== passwordInput) throw new Error('Password salah.');
-
-    const chosenRole = (document.getElementById('loginRole')?.value || 'Karyawan').trim();
-    if (!canUseLoginRole(user, chosenRole)) {
-      const roleLabel = chosenRole === 'Admin' ? 'HRD' : chosenRole;
-      throw new Error(`Akun ${user['NAMA']} tidak memiliki hak akses untuk masuk sebagai ${roleLabel} (hak akses: ${formatRoleBadgeText(user)}).`);
-    }
-
-    currentUser = {
-      name: String(user['NAMA']).trim(),
-      employeeId: String(user['NAMA']).trim(),
-      department: user['BAGIAN'] || user['DIVISI'] || '-',
-      divisiDetail: user['DIVISI'] || user['BAGIAN'] || '-',
-      position: user['JABATAN'] || '-',
-      role: chosenRole,
-      allowedRoles: getEffectiveRolesForEmployee(user['HAK_AKSES'], user['JABATAN'])
-    };
-
-    saveSession(currentUser);
-    loginBtn.innerHTML = 'Login Sekarang';
-    loginBtn.disabled = false;
-    cancelBtn.classList.add('hidden');
-
-    showApp();
-    const activeRoleLabel = currentUser.role === 'Admin' ? 'HRD' : currentUser.role;
-    showToast(`Selamat datang, ${currentUser.name} (${activeRoleLabel})`, 'success');
-  } catch (error) {
-    showToast(error.message || 'Gagal login.', 'error');
-    loginBtn.innerHTML = 'Login Sekarang';
-    loginBtn.disabled = false;
-    cancelBtn.classList.add('hidden');
-  }
-};
-
-window.logout = function() {
-  if (!confirm('Keluar dari aplikasi?')) return;
-  localStorage.removeItem(STORAGE_KEY_SESSION);
-  currentUser = null;
-  document.getElementById('appScreen').classList.add('hidden');
-  const login = document.getElementById('loginScreen');
-  login.classList.remove('hidden');
-  login.style.display = 'flex';
-  document.getElementById('loginPassword').value = '';
-};
-
-// ==================== APP LOGIC ====================
-function showApp() {
-  document.getElementById('loginScreen').classList.add('hidden');
-  document.getElementById('loginScreen').style.display = 'none';
-  document.getElementById('appScreen').classList.remove('hidden');
-
-  const roleLabel = currentUser.role === 'Admin' ? 'HRD' : currentUser.role;
-  document.getElementById('userName').textContent = currentUser.name;
-  document.getElementById('userRole').textContent = roleLabel;
-  document.querySelector('#userChip .w-8').textContent = (currentUser.name || 'U').charAt(0).toUpperCase();
-
-  fillEmployeeFormIdentity();
-  applyRoleVisibility();
-  safeRenderIcons();
-  if (cachedEmployees.length === 0) {
-    loadEmployees(true).then(() => renderData());
-  }
-  syncAllData(currentUser.role !== 'Karyawan');
-}
-
-function applyRoleVisibility() {
-  document.querySelectorAll('[data-role-view]').forEach(el => el.classList.add('hidden'));
-  const view = document.querySelector(`[data-role-view="${currentUser.role}"]`);
-  if (view) view.classList.remove('hidden');
-  renderData();
-}
-
-window.switchEmployeeTab = function(tab) {
-  document.querySelectorAll('.emp-tab').forEach(btn => {
-    const isActive = btn.getAttribute('data-emp-tab') === tab;
-    btn.classList.toggle('border-[#00856F]', isActive);
-    btn.classList.toggle('text-[#00856F]', isActive);
-    btn.classList.toggle('border-transparent', !isActive);
-    btn.classList.toggle('text-slate-500', !isActive);
-  });
-  document.getElementById('empFormTab').classList.toggle('hidden', tab !== 'form');
-  document.getElementById('empHistoryTab').classList.toggle('hidden', tab !== 'history');
-  if (tab === 'history') renderData();
-  safeRenderIcons();
-};
-
-function fillEmployeeFormIdentity() {
-  if (!currentUser) return;
-  const set = (id, val) => { const el = document.getElementById(id); if (el) el.value = val || ''; };
-  set('fullName', currentUser.name);
-  set('department', currentUser.divisiDetail || currentUser.department);
-  set('position', currentUser.position);
-}
-
-function statusBadge(status) {
-  const map = {
-    'Menunggu SV': 'bg-amber-100 text-amber-700 border-amber-200',
-    'Menunggu MGA': 'bg-cyan-100 text-cyan-700 border-cyan-200',
-    'Menunggu CSV': 'bg-blue-100 text-blue-700 border-blue-200',
-    'Menunggu HRD': 'bg-indigo-100 text-indigo-700 border-indigo-200',
-    'Disetujui': 'bg-emerald-100 text-emerald-700 border-emerald-200',
-    'Ditolak': 'bg-rose-100 text-rose-700 border-rose-200',
-    'Dibatalkan': 'bg-slate-200 text-slate-700 border-slate-300'
-  };
-  const cls = map[status] || 'bg-slate-100 text-slate-700 border-slate-200';
-  return `<span class="inline-flex items-center px-2 py-0.5 rounded-full text-[11px] font-semibold border ${cls}">${escapeHtml(status)}</span>`;
-}
-
-function cleanDisplayDate(val) {
-  const raw = String(val || '').trim();
-  if (!raw || raw === '-') return '-';
-  const isoMatch = raw.match(/^(\d{4})-(\d{2})-(\d{2})/);
-  if (isoMatch) {
-    return `${isoMatch[3]}/${isoMatch[2]}/${isoMatch[1]}`;
-  }
-  const dmyMatch = raw.match(/^(\d{1,2})[/-](\d{1,2})[/-](\d{4})/);
-  if (dmyMatch) {
-    return `${dmyMatch[1].padStart(2, '0')}/${dmyMatch[2].padStart(2, '0')}/${dmyMatch[3]}`;
-  }
-  const parsed = new Date(raw);
-  if (!isNaN(parsed.getTime())) {
-    const dd = String(parsed.getDate()).padStart(2, '0');
-    const mm = String(parsed.getMonth() + 1).padStart(2, '0');
-    const yyyy = parsed.getFullYear();
-    return `${dd}/${mm}/${yyyy}`;
-  }
-  return raw;
-}
-
-function toIsoDateInput(val) {
-  const raw = String(val || '').trim();
-  if (!raw) return '';
-  const isoMatch = raw.match(/^(\d{4})-(\d{2})-(\d{2})/);
-  if (isoMatch) return `${isoMatch[1]}-${isoMatch[2]}-${isoMatch[3]}`;
-  const dmyMatch = raw.match(/^(\d{1,2})[/-](\d{1,2})[/-](\d{4})/);
-  if (dmyMatch) return `${dmyMatch[3]}-${dmyMatch[2].padStart(2, '0')}-${dmyMatch[1].padStart(2, '0')}`;
-  const parsed = new Date(raw);
-  if (!isNaN(parsed.getTime())) {
-    const yyyy = parsed.getFullYear();
-    const mm = String(parsed.getMonth() + 1).padStart(2, '0');
-    const dd = String(parsed.getDate()).padStart(2, '0');
-    return `${yyyy}-${mm}-${dd}`;
-  }
-  return '';
-}
-
-function formatDateRange(r) {
-  const s = cleanDisplayDate(r.startDate);
-  const e = cleanDisplayDate(r.endDate);
-  if (s === '-') return '-';
-  if (e === '-' || !r.endDate || String(r.startDate).trim() === String(r.endDate).trim() || s === e) {
-    return escapeHtml(s);
-  }
-  return `${escapeHtml(s)} s/d ${escapeHtml(e)}`;
-}
-
-// ==================== RENDER TABLES ====================
-function renderData() {
-  if (!currentUser) return;
-
-  if (currentUser.role === 'Karyawan') {
-    const body = document.getElementById('empHistoryBody');
-    const empty = document.getElementById('empEmpty');
-    const quickBody = document.getElementById('empQuickRecordBody');
-    const quickEmpty = document.getElementById('empQuickRecordEmpty');
-    const empSearch = (document.getElementById('empSearchInput')?.value || '').trim().toLowerCase();
-    const empTypeFilter = (document.getElementById('empTypeFilter')?.value || 'ALL').trim();
-
-    const allMine = leaveRequests.filter(r =>
-      String(r.employeeId || r.fullName || '').trim().toLowerCase() === currentUser.name.toLowerCase()
-    );
-
-    const defaultQuota = getDefaultAnnualQuota();
-    const customQuotas = getCustomQuotas();
-    const quota = customQuotas[currentUser.name] !== undefined ? Number(customQuotas[currentUser.name]) : defaultQuota;
-    const activeYear = String(new Date().getFullYear());
-    let usedCuti = 0;
-    allMine.forEach(r => {
-      const lt = String(r.leaveType || '').trim().toLowerCase();
-      const st = String(r.statusAkhir || '').trim().toLowerCase();
-      if (!lt.includes('cuti')) return;
-      if (!(st === 'disetujui' || st.includes('disetujui') || st.includes('acc'))) return;
-      const dateStr = String(r.startDate || r.createdAt || '').trim();
-      const isoMatch = dateStr.match(/^(\d{4})[-/]/);
-      const dmyMatch = dateStr.match(/(\d{2})[-/](\d{2})[-/](\d{4})/);
-      const yearFound = isoMatch ? isoMatch[1] : (dmyMatch ? dmyMatch[3] : null);
-      if (yearFound && yearFound !== activeYear) return;
-      const days = Number(r.durationDays) > 0 ? Number(r.durationDays) : 1;
-      usedCuti += days;
-    });
-    const remCuti = quota - usedCuti;
-    const elTotal = document.getElementById('empQuotaTotal');
-    const elUsed = document.getElementById('empQuotaUsed');
-    const elRem = document.getElementById('empQuotaRemaining');
-    if (elTotal) elTotal.textContent = `${quota} Hari`;
-    if (elUsed) elUsed.textContent = `${usedCuti} Hari`;
-    if (elRem) elRem.textContent = `${remCuti} Hari`;
-
-    if (quickBody && quickEmpty) {
-      const recentFive = allMine.slice(0, 5);
-      if (!recentFive.length) {
-        quickBody.innerHTML = '';
-        quickEmpty.classList.remove('hidden');
-      } else {
-        quickEmpty.classList.add('hidden');
-        quickBody.innerHTML = recentFive.map(r => `
-          <tr class="border-b border-slate-100 hover:bg-slate-50">
-            <td class="py-2 px-2 font-mono text-[11px]">${escapeHtml(r.ticketId)}</td>
-            <td class="py-2 px-2 font-medium">${escapeHtml(r.leaveType)}</td>
-            <td class="py-2 px-2 text-xs">${formatDateRange(r)}</td>
-            <td class="py-2 px-2 text-xs font-semibold">${escapeHtml(r.durationDays || 0)} hr</td>
-            <td class="py-2 px-2">${statusBadge(r.statusAkhir)}</td>
-            <td class="py-2 px-2 text-right whitespace-nowrap space-x-1">
-              <button onclick="openDetailModal('${escapeHtml(r.ticketId)}')" class="px-2.5 py-1 border border-slate-200 hover:bg-slate-100 rounded-lg text-xs font-medium">Detail</button>
-              ${r.statusAkhir === 'Disetujui' ? `<button onclick="printLeaveSlip('${escapeHtml(r.ticketId)}')" class="px-2.5 py-1 bg-emerald-50 text-emerald-700 border border-emerald-200 hover:bg-emerald-100 rounded-lg text-xs font-medium">Cetak</button>` : ''}
-              ${canEmployeeModifyRequest(r) ? `<button onclick="openEditOwnRequestModal('${escapeHtml(r.ticketId)}')" class="px-2.5 py-1 bg-sky-50 text-sky-700 border border-sky-200 hover:bg-sky-100 rounded-lg text-xs font-medium">Edit / Ganti Tgl</button>` : ''}
-              ${canEmployeeModifyRequest(r) ? `<button onclick="cancelOwnRequest('${escapeHtml(r.ticketId)}')" class="px-2.5 py-1 bg-amber-50 text-amber-700 border border-amber-200 hover:bg-amber-100 rounded-lg text-xs font-medium">Batal</button>` : ''}
-              <button onclick="deleteOwnRequest('${escapeHtml(r.ticketId)}')" class="px-2.5 py-1 bg-rose-50 text-rose-700 border border-rose-200 hover:bg-rose-100 rounded-lg text-xs font-medium">Hapus</button>
-            </td>
-          </tr>`).join('');
-      }
-    }
-
-    const mine = allMine.filter(r => {
-      if (empTypeFilter !== 'ALL' && String(r.leaveType || '').trim() !== empTypeFilter) return false;
-      if (!empSearch) return true;
-      return [r.ticketId, r.leaveType, r.statusAkhir, r.startDate, r.endDate, r.reason]
-        .some(v => String(v || '').toLowerCase().includes(empSearch));
-    });
-    if (!mine.length) { body.innerHTML = ''; empty.classList.remove('hidden'); safeRenderIcons(); return; }
-    empty.classList.add('hidden');
-    body.innerHTML = mine.map(r => `
-      <tr class="border-b border-slate-100 hover:bg-slate-50">
-        <td class="py-2 px-2 font-mono text-[11px]">${escapeHtml(r.ticketId)}</td>
-        <td class="py-2 px-2">${escapeHtml(r.leaveType)}</td>
-        <td class="py-2 px-2 text-xs">${formatDateRange(r)}</td>
-        <td class="py-2 px-2">${statusBadge(r.statusAkhir)}</td>
-        <td class="py-2 px-2 text-right whitespace-nowrap space-x-1">
-          <button onclick="openDetailModal('${escapeHtml(r.ticketId)}')" class="px-2.5 py-1 border border-slate-200 hover:bg-slate-100 rounded-lg text-xs font-medium">Detail</button>
-          ${r.statusAkhir === 'Disetujui' ? `<button onclick="printLeaveSlip('${escapeHtml(r.ticketId)}')" class="px-2.5 py-1 bg-emerald-50 text-emerald-700 border border-emerald-200 hover:bg-emerald-100 rounded-lg text-xs font-medium">Cetak</button>` : ''}
-          ${canEmployeeModifyRequest(r) ? `<button onclick="openEditOwnRequestModal('${escapeHtml(r.ticketId)}')" class="px-2.5 py-1 bg-sky-50 text-sky-700 border border-sky-200 hover:bg-sky-100 rounded-lg text-xs font-medium">Edit / Ganti Tgl</button>` : ''}
-          ${canEmployeeModifyRequest(r) ? `<button onclick="cancelOwnRequest('${escapeHtml(r.ticketId)}')" class="px-2.5 py-1 bg-amber-50 text-amber-700 border border-amber-200 hover:bg-amber-100 rounded-lg text-xs font-medium">Batal</button>` : ''}
-          <button onclick="deleteOwnRequest('${escapeHtml(r.ticketId)}')" class="px-2.5 py-1 bg-rose-50 text-rose-700 border border-rose-200 hover:bg-rose-100 rounded-lg text-xs font-medium">Hapus</button>
-        </td>
-      </tr>`).join('');
-    safeRenderIcons();
-    return;
-  } else {
-    let tableId = '';
-    let emptyId = '';
-    if (currentUser.role === 'SV') { tableId = 'svTableBody'; emptyId = 'svEmpty'; }
-    else if (currentUser.role === 'CSV') { tableId = 'csvTableBody'; emptyId = 'csvEmpty'; }
-    else if (currentUser.role === 'MGA') { tableId = 'mgaTableBody'; emptyId = 'mgaEmpty'; }
-    else if (currentUser.role === 'Admin') { tableId = 'adminTableBody'; emptyId = 'adminEmpty'; }
-
-    const activeSection = document.querySelector(`[data-role-view="${currentUser.role}"]`);
-    const searchVal = (activeSection?.querySelector('.approver-search-input')?.value || '').trim().toLowerCase();
-    const body = document.getElementById(tableId);
-    const empty = document.getElementById(emptyId);
-    const approverDept = String(currentUser.department || '').trim();
-
-    const list = leaveRequests.filter(r => {
-      const st = String(r.statusAkhir || '').trim();
-      const stLower = st.toLowerCase();
-      const isFinalized = stLower === 'disetujui' || stLower === 'ditolak';
-      const reqDeptRaw = String(r.department || '').trim();
-
-      if (currentUser.role !== 'Admin') {
-        const reqDivRaw = String(r.divisiDetail || '').trim();
-        const matchesBagian = departmentMatches(reqDeptRaw, approverDept);
-        const matchesDivisi = departmentMatches(reqDivRaw, approverDept);
-        if (!approverDept || approverDept === '-' || (!matchesBagian && !matchesDivisi)) {
+          return true;
+        } catch (err) {
+          console.warn("Gagal menyimpan ke storage:", err);
           return false;
         }
-        if (isFinalized) return false;
-      } else {
-        if (isFinalized) return false;
       }
 
-      if (!searchVal) return true;
-      return [r.ticketId, r.fullName, r.department, r.leaveType, r.startDate, r.endDate]
-        .some(v => String(v || '').toLowerCase().includes(searchVal));
-    });
-
-    if (!list.length) { body.innerHTML = ''; empty.classList.remove('hidden'); return; }
-    empty.classList.add('hidden');
-
-    body.innerHTML = list.map(r => `
-      <tr class="border-b border-slate-100 hover:bg-slate-50">
-        <td class="py-2 px-2 font-mono text-[11px]">${escapeHtml(r.ticketId)}</td>
-        <td class="py-2 px-2 font-semibold">${escapeHtml(r.fullName)}</td>
-        <td class="py-2 px-2 text-xs text-slate-500">${escapeHtml(r.department || '-')} <span class="text-[10px] text-slate-400">(${escapeHtml(r.divisiDetail || '-')})</span></td>
-        <td class="py-2 px-2 text-xs">${escapeHtml(r.leaveType)}</td>
-        <td class="py-2 px-2 text-xs">${formatDateRange(r)}</td>
-        <td class="py-2 px-2">${statusBadge(r.statusAkhir)}</td>
-        <td class="py-2 px-2 text-right">
-          <button onclick="openDetailModal('${escapeHtml(r.ticketId)}')" class="px-3 py-1 bg-[#00856F] hover:bg-[#006b58] text-white rounded-lg text-xs font-semibold">Review</button>
-        </td>
-      </tr>`).join('');
-  }
-  if (currentUser.role === 'Admin') {
-    renderHrdLeaveLog();
-    renderHrdLeaveBalances();
-  }
-  safeRenderIcons();
-}
-
-// ==================== FORM ACTIONS ====================
-window.onLeaveTypeChange = function() {
-  const type = document.getElementById('leaveType').value;
-  const wrapper = document.getElementById('timeRangeWrapper');
-  const label = document.getElementById('timeRangeLabel');
-  const timeInput = document.getElementById('timeRange');
-  if (type === 'Izin Datang Terlambat') {
-    wrapper.classList.remove('hidden');
-    label.textContent = 'Jam Perkiraan Datang';
-    timeInput.value = '09:00';
-  } else if (type === 'Izin Pulang Cepat') {
-    wrapper.classList.remove('hidden');
-    label.textContent = 'Jam Rencana Pulang';
-    timeInput.value = '14:00';
-  } else {
-    wrapper.classList.add('hidden');
-    timeInput.value = '';
-  }
-};
-
-window.calcDuration = function() {
-  const start = document.getElementById('startDate').value;
-  const end = document.getElementById('endDate').value;
-  const durEl = document.getElementById('durationDays');
-  if (!start || !end) { durEl.value = 0; return; }
-  const d1 = new Date(start + 'T00:00:00');
-  const d2 = new Date(end + 'T00:00:00');
-  if (d2 < d1) { durEl.value = 0; return; }
-  durEl.value = Math.round((d2 - d1) / 86400000) + 1;
-};
-
-window.resetLeaveForm = function() {
-  document.querySelector('#empFormTab form').reset();
-  document.getElementById('durationDays').value = 0;
-  document.getElementById('timeRangeWrapper').classList.add('hidden');
-  fillEmployeeFormIdentity();
-};
-
-window.submitLeaveRequest = async function() {
-  if (!currentUser || currentUser.role !== 'Karyawan') return;
-  const leaveType = document.getElementById('leaveType').value;
-  const startDate = document.getElementById('startDate').value;
-  const endDate = document.getElementById('endDate').value;
-  const reason = document.getElementById('reason').value.trim();
-  const durationDays = parseInt(document.getElementById('durationDays').value, 10) || 0;
-  const timeRange = document.getElementById('timeRange').value || '-';
-  const submitBtn = document.getElementById('btnSubmitLeave');
-
-  if (!leaveType || !startDate || !endDate || !reason) {
-    showToast('Lengkapi semua field wajib.', 'error');
-    return;
-  }
-  if (new Date(endDate + 'T00:00:00') < new Date(startDate + 'T00:00:00') || durationDays <= 0) {
-    showToast('Tanggal selesai tidak boleh lebih awal dari tanggal mulai.', 'error');
-    return;
-  }
-
-  const newRecord = {
-    action: 'saveRequest',
-    ticketId: `IZN-${Date.now().toString().slice(-6)}`,
-    fullName: currentUser.name,
-    employeeId: currentUser.employeeId,
-    department: currentUser.department,
-    divisiDetail: currentUser.divisiDetail || currentUser.department,
-    position: currentUser.position,
-    leaveType, startDate, endDate, durationDays, timeRange, reason,
-    statusSV: 'Menunggu', catatanSV: '',
-    statusCSV: '-', catatanCSV: '',
-    statusMGA: '-', catatanMGA: '',
-    statusHRD: '-', catatanHRD: '',
-    statusAkhir: stageToPendingStatus(getAvailableStagesForDepartment(currentUser.department)[0]),
-    createdAt: new Date().toISOString()
-  };
-
-  submitBtn.disabled = true;
-  try {
-    leaveRequests.unshift(newRecord);
-    saveLocalRequestsToStorage(leaveRequests);
-    await syncToSpreadsheet(newRecord);
-    showToast(`Pengajuan ${newRecord.ticketId} berhasil dikirim ke SV dan tercatat di record Anda!`, 'success');
-    resetLeaveForm();
-    renderData();
-  } catch (err) {
-    showToast('Gagal mengirim data.', 'error');
-  } finally {
-    submitBtn.disabled = false;
-  }
-};
-
-// ==================== SYNC ====================
-async function syncToSpreadsheet(record) {
-  const webhookUrl = getSpreadsheetWebhookUrl();
-  if (!webhookUrl) return;
-  setSyncStatus('syncing', 'Mengirim...');
-
-  const payload = Object.assign({}, record, {
-    sheetName: 'Data_Izin_HTI',
-    'No Tiket': record.ticketId || '',
-    'Nama Lengkap': record.fullName || '',
-    'NIK': record.employeeId || '',
-    'Bagian': record.department || '',
-    'Divisi': record.divisiDetail || record.department || '',
-    'Jabatan': record.position || '',
-    'Jenis Izin': record.leaveType || '',
-    'Tgl Mulai': record.startDate || '',
-    'Tgl Selesai': record.endDate || '',
-    'Durasi (Hari)': record.durationDays ?? 0,
-    'Jam': record.timeRange || '-',
-    'Alasan': record.reason || '',
-    'Status': record.statusAkhir || 'Menunggu SV',
-    'Catatan HRD': record.catatanHRD || record.catatanMGA || record.catatanCSV || record.catatanSV || '',
-    'Diproses Oleh': currentUser ? `${currentUser.name} (${currentUser.role === 'Admin' ? 'HRD' : currentUser.role})` : ''
-  });
-
-  try {
-    await fetch(webhookUrl, {
-      method: 'POST',
-      mode: 'no-cors',
-      headers: { 'Content-Type': 'text/plain;charset=utf-8' },
-      body: JSON.stringify(payload)
-    });
-    setSyncStatus('ok', 'Terkirim ke Sheet');
-  } catch (err) {
-    console.warn(err);
-    setSyncStatus('error', 'Lokal Aktif');
-  }
-}
-
-window.syncAllData = async function(notify = false) {
-  const webhookUrl = getSpreadsheetWebhookUrl();
-  if (!webhookUrl) return;
-  setSyncStatus('syncing', 'Menyinkronkan...');
-  try {
-    const data = await fetchApiData(`${webhookUrl}?action=getRequests`);
-    const rawList = Array.isArray(data) ? data : (Array.isArray(data?.data) ? data.data : null);
-    if (rawList) {
-      const remoteList = rawList.map(normalizeRequest).filter(r => r.ticketId || r.fullName);
-      const localList = loadLocalRequests();
-      if (remoteList.length === 0 && localList.length > 0) {
-        leaveRequests = localList;
-        renderData();
-        setSyncStatus('ok', 'Lokal Aktif');
-        if (notify) showToast(`Data sheet kosong, menampilkan ${localList.length} data lokal.`, 'info');
-      } else {
-        // Prioritaskan data terbaru dari Spreadsheet agar form persetujuan selalu membaca kondisi sheet
-        const seenIds = new Set();
-        const merged = [];
-        for (const item of [...remoteList, ...localList]) {
-          const key = item.ticketId || `${item.fullName}_${item.startDate}_${item.leaveType}`;
-          if (seenIds.has(key)) continue;
-          seenIds.add(key);
-          merged.push(item);
-        }
-        leaveRequests = merged;
-        saveLocalRequestsToStorage(leaveRequests);
-        renderData();
-        setSyncStatus('ok', 'Online Aktif');
-        if (notify) showToast(`Data diperbarui dari Sheet (${leaveRequests.length} pengajuan).`, 'success');
+      function getEndpointUrl() {
+        return (safeGetStorage(STORAGE_URL_KEY, DEFAULT_ENDPOINT_URL) || "").trim();
       }
-    } else {
-      leaveRequests = loadLocalRequests();
-      renderData();
-      setSyncStatus('ok', 'Lokal Aktif');
-      if (notify) showToast('Server belum menyediakan endpoint getRequests, memakai data lokal.', 'info');
-    }
-  } catch (err) {
-    setSyncStatus('error', 'Lokal Aktif');
-    if (notify) showToast('Gagal menarik data dari Spreadsheet. Memakai data lokal.', 'info');
-  }
-};
 
-function getDefaultAnnualQuota() {
-  try {
-    const val = parseInt(localStorage.getItem(STORAGE_KEY_ANNUAL_QUOTA), 10);
-    return Number.isFinite(val) && val >= 0 ? val : 12;
-  } catch (e) {
-    return 12;
-  }
-}
-
-function getCustomQuotas() {
-  try {
-    const raw = localStorage.getItem(STORAGE_KEY_CUSTOM_QUOTAS);
-    return raw ? JSON.parse(raw) : {};
-  } catch (e) {
-    return {};
-  }
-}
-
-function saveCustomQuotas(obj) {
-  try {
-    localStorage.setItem(STORAGE_KEY_CUSTOM_QUOTAS, JSON.stringify(obj || {}));
-  } catch (e) {}
-}
-
-window.saveAnnualLeaveQuota = function() {
-  const input = document.getElementById('annualLeaveQuotaInput');
-  const val = parseInt(input?.value, 10);
-  if (!Number.isFinite(val) || val < 0) {
-    showToast('Masukkan angka jatah cuti tahunan yang valid (>= 0).', 'error');
-    return;
-  }
-  try {
-    localStorage.setItem(STORAGE_KEY_ANNUAL_QUOTA, String(val));
-  } catch (e) {}
-  showToast(`Jatah cuti tahunan default disimpan: ${val} hari.`, 'success');
-  renderHrdLeaveBalances();
-};
-
-window.setEmployeeQuotaOverride = function(empName) {
-  const key = String(empName || '').trim();
-  if (!key) return;
-  const customMap = getCustomQuotas();
-  const defaultQuota = getDefaultAnnualQuota();
-  const currentQuota = customMap[key] !== undefined ? customMap[key] : defaultQuota;
-  const promptVal = prompt(`Atur jatah cuti tahunan khusus untuk ${key} (hari):`, String(currentQuota));
-  if (promptVal === null) return;
-  const parsed = parseInt(promptVal, 10);
-  if (!Number.isFinite(parsed) || parsed < 0) {
-    showToast('Nilai hari tidak valid.', 'error');
-    return;
-  }
-  customMap[key] = parsed;
-  saveCustomQuotas(customMap);
-  showToast(`Jatah cuti ${key} diatur menjadi ${parsed} hari.`, 'success');
-  renderHrdLeaveBalances();
-};
-
-window.resetCustomQuotas = function() {
-  if (!confirm('Hapus semua pengaturan jatah cuti khusus per karyawan dan pakai jatah default?')) return;
-  saveCustomQuotas({});
-  showToast('Pengaturan cuti khusus karyawan direset ke default.', 'info');
-  renderHrdLeaveBalances();
-};
-
-window.switchHrdTab = function(tab) {
-  document.querySelectorAll('.hrd-tab').forEach(btn => {
-    const isActive = btn.getAttribute('data-hrd-tab') === tab;
-    btn.classList.toggle('border-[#00856F]', isActive);
-    btn.classList.toggle('text-[#00856F]', isActive);
-    btn.classList.toggle('border-transparent', !isActive);
-    btn.classList.toggle('text-slate-500', !isActive);
-  });
-  document.getElementById('hrdApprovalTab')?.classList.toggle('hidden', tab !== 'approval');
-  document.getElementById('hrdLogTab')?.classList.toggle('hidden', tab !== 'log');
-  document.getElementById('hrdCutiTab')?.classList.toggle('hidden', tab !== 'cuti');
-
-  if (tab === 'log') renderHrdLeaveLog();
-  if (tab === 'cuti') renderHrdLeaveBalances();
-  safeRenderIcons();
-};
-
-function renderHrdLeaveLog() {
-  const body = document.getElementById('hrdLogBody');
-  const empty = document.getElementById('hrdLogEmpty');
-  if (!body || !empty) return;
-
-  const statusFilter = document.getElementById('hrdLogStatusFilter')?.value || 'ALL';
-  const searchVal = (document.getElementById('hrdLogSearch')?.value || '').trim().toLowerCase();
-
-  const list = leaveRequests.filter(r => {
-    const st = String(r.statusAkhir || '').trim();
-    if (statusFilter === 'Disetujui' && st !== 'Disetujui') return false;
-    if (statusFilter === 'Ditolak' && st !== 'Ditolak') return false;
-    if (statusFilter === 'Menunggu' && (st === 'Disetujui' || st === 'Ditolak')) return false;
-
-    if (!searchVal) return true;
-    return [r.ticketId, r.fullName, r.department, r.divisiDetail, r.leaveType, r.statusAkhir, r.reason]
-      .some(v => String(v || '').toLowerCase().includes(searchVal));
-  });
-
-  if (!list.length) {
-    body.innerHTML = '';
-    empty.classList.remove('hidden');
-    return;
-  }
-  empty.classList.add('hidden');
-  body.innerHTML = list.map(r => `
-    <tr class="border-b border-slate-100 hover:bg-slate-50">
-      <td class="py-2 px-2 font-mono text-[11px]">${escapeHtml(r.ticketId)}</td>
-      <td class="py-2 px-2 font-semibold">${escapeHtml(r.fullName)}</td>
-      <td class="py-2 px-2 text-xs text-slate-500">${escapeHtml(r.department || '-')} <span class="text-[10px] text-slate-400">(${escapeHtml(r.divisiDetail || '-')})</span></td>
-      <td class="py-2 px-2 text-xs">${escapeHtml(r.leaveType)}</td>
-      <td class="py-2 px-2 text-xs">${formatDateRange(r)}</td>
-      <td class="py-2 px-2 text-xs font-semibold">${escapeHtml(r.durationDays || 0)} hr</td>
-      <td class="py-2 px-2">${statusBadge(r.statusAkhir)}</td>
-      <td class="py-2 px-2 text-right whitespace-nowrap space-x-1">
-        <button onclick="openDetailModal('${escapeHtml(r.ticketId)}')" class="px-2.5 py-1 border border-slate-200 hover:bg-slate-100 rounded-lg text-xs font-medium">Detail</button>
-        ${r.statusAkhir === 'Disetujui' ? `<button onclick="printLeaveSlip('${escapeHtml(r.ticketId)}')" class="px-2.5 py-1 bg-emerald-50 text-emerald-700 border border-emerald-200 hover:bg-emerald-100 rounded-lg text-xs font-medium">Cetak</button>` : ''}
-      </td>
-    </tr>
-  `).join('');
-  safeRenderIcons();
-}
-
-function renderHrdLeaveBalances() {
-  const body = document.getElementById('hrdCutiBody');
-  const empty = document.getElementById('hrdCutiEmpty');
-  const quotaInput = document.getElementById('annualLeaveQuotaInput');
-  const yearLabel = document.getElementById('cutiYearLabel');
-  if (!body || !empty) return;
-
-  const defaultQuota = getDefaultAnnualQuota();
-  if (quotaInput && document.activeElement !== quotaInput) {
-    quotaInput.value = defaultQuota;
-  }
-  const activeYear = String(new Date().getFullYear());
-  if (yearLabel) yearLabel.textContent = activeYear;
-
-  const customQuotas = getCustomQuotas();
-  const searchVal = (document.getElementById('hrdCutiSearch')?.value || '').trim().toLowerCase();
-
-  const usedByName = {};
-  leaveRequests.forEach(r => {
-    const lt = String(r.leaveType || '').trim().toLowerCase();
-    const st = String(r.statusAkhir || '').trim().toLowerCase();
-    const isCutiTahunan = lt.includes('cuti');
-    const isApproved = st === 'disetujui' || st.includes('disetujui') || st.includes('acc');
-    if (!isCutiTahunan || !isApproved) return;
-
-    const dateStr = String(r.startDate || r.createdAt || '').trim();
-    if (dateStr) {
-      const isoMatch = dateStr.match(/^(\d{4})[-/]/);
-      const dmyMatch = dateStr.match(/(\d{2})[-/](\d{2})[-/](\d{4})/);
-      const yearFound = isoMatch ? isoMatch[1] : (dmyMatch ? dmyMatch[3] : null);
-      if (yearFound && yearFound !== activeYear) {
-        return;
+      function getSheetLabel() {
+        const label = (safeGetStorage(STORAGE_LABEL_KEY, DEFAULT_SHEET_LABEL) || "").trim();
+        return label || DEFAULT_SHEET_LABEL;
       }
-    }
 
-    const nameKey = String(r.fullName || r.employeeId || '').trim().toLowerCase();
-    if (!nameKey) return;
-    let days = Number(r.durationDays);
-    if (!Number.isFinite(days) || days <= 0) {
-      if (r.startDate && r.endDate) {
-        const d1 = new Date(String(r.startDate).slice(0, 10) + 'T00:00:00');
-        const d2 = new Date(String(r.endDate).slice(0, 10) + 'T00:00:00');
-        if (!isNaN(d1) && !isNaN(d2) && d2 >= d1) {
-          days = Math.round((d2 - d1) / 86400000) + 1;
+      function renderFooterLabel() {
+        if (els.sourceLabel) {
+          els.sourceLabel.textContent = `Spreadsheet: ${getSheetLabel()}`;
         }
       }
-      if (!Number.isFinite(days) || days <= 0) days = 1;
-    }
-    usedByName[nameKey] = (usedByName[nameKey] || 0) + days;
-  });
 
-  const mapEmployees = new Map();
-  (cachedEmployees || []).forEach(u => {
-    const n = String(u.NAMA || '').trim();
-    if (!n) return;
-    mapEmployees.set(n.toLowerCase(), {
-      nama: n,
-      bagian: u.BAGIAN || '-',
-      divisi: u.DIVISI || u.BAGIAN || '-'
-    });
-  });
-  leaveRequests.forEach(r => {
-    const n = String(r.fullName || '').trim();
-    if (!n) return;
-    const k = n.toLowerCase();
-    if (!mapEmployees.has(k)) {
-      mapEmployees.set(k, {
-        nama: n,
-        bagian: r.department || '-',
-        divisi: r.divisiDetail || r.department || '-'
-      });
-    }
-  });
+      function isValidUrl(raw) {
+        if (!raw) return true; // Kosong diizinkan untuk mode lokal/demo
+        try {
+          const parsed = new URL(raw);
+          return parsed.protocol === "https:" || parsed.protocol === "http:";
+        } catch {
+          return false;
+        }
+      }
 
-  const rows = Array.from(mapEmployees.values()).filter(emp => {
-    if (!searchVal) return true;
-    return [emp.nama, emp.bagian, emp.divisi].some(v => String(v || '').toLowerCase().includes(searchVal));
-  });
+      function setStatus(message, type = "normal", showRetry = false) {
+        if (!els.statusMemuat) return;
+        els.statusMemuat.textContent = message;
+        els.statusMemuat.classList.remove("error", "success");
+        if (type === "error") els.statusMemuat.classList.add("error");
+        if (type === "success") els.statusMemuat.classList.add("success");
 
-  if (!rows.length) {
-    body.innerHTML = '';
-    empty.classList.remove('hidden');
-    return;
-  }
-  empty.classList.add('hidden');
+        if (els.btnMuatUlang) {
+          els.btnMuatUlang.style.display = showRetry ? "inline" : "none";
+        }
+      }
 
-  body.innerHTML = rows.map(emp => {
-    const quota = customQuotas[emp.nama] !== undefined ? Number(customQuotas[emp.nama]) : defaultQuota;
-    const used = usedByName[emp.nama.toLowerCase()] || 0;
-    const remaining = quota - used;
-    const remBadgeClass = remaining <= 0
-      ? 'bg-rose-100 text-rose-700 border-rose-200'
-      : (remaining <= 3 ? 'bg-amber-100 text-amber-700 border-amber-200' : 'bg-emerald-100 text-emerald-700 border-emerald-200');
+      function showFeedback(message, type = "error") {
+        if (!els.feedbackBox) return;
+        els.feedbackBox.textContent = message;
+        els.feedbackBox.className = `feedback-box show ${type}`;
+      }
 
-    return `
-      <tr class="border-b border-slate-100 hover:bg-slate-50">
-        <td class="py-2 px-2 font-semibold">${escapeHtml(emp.nama)}</td>
-        <td class="py-2 px-2 text-xs text-slate-500">${escapeHtml(emp.bagian)} <span class="text-[10px] text-slate-400">(${escapeHtml(emp.divisi)})</span></td>
-        <td class="py-2 px-2 text-center font-semibold">${escapeHtml(quota)} hr</td>
-        <td class="py-2 px-2 text-center text-xs">${escapeHtml(used)} hr</td>
-        <td class="py-2 px-2 text-center">
-          <span class="inline-flex items-center px-2 py-0.5 rounded-full text-[11px] font-bold border ${remBadgeClass}">${escapeHtml(remaining)} hr</span>
-        </td>
-        <td class="py-2 px-2 text-right">
-          <button onclick="setEmployeeQuotaOverride('${escapeHtml(emp.nama)}')" class="px-2.5 py-1 border border-slate-200 hover:bg-slate-100 rounded-lg text-xs font-medium">Atur Jatah</button>
-        </td>
-      </tr>
-    `;
-  }).join('');
-  safeRenderIcons();
-}
+      function clearFeedback() {
+        if (!els.feedbackBox) return;
+        els.feedbackBox.textContent = "";
+        els.feedbackBox.className = "feedback-box";
+      }
 
-// ==================== DETAIL & APPROVAL ====================
-window.openDetailModal = async function(docId) {
-  let r = leaveRequests.find(x => x.ticketId === docId);
-  const webhookUrl = getSpreadsheetWebhookUrl();
-  if (webhookUrl) {
-    try {
-      const data = await fetchApiData(`${webhookUrl}?action=getRequests`);
-      const rawList = Array.isArray(data) ? data : (Array.isArray(data?.data) ? data.data : null);
-      if (Array.isArray(rawList)) {
-        const freshList = rawList.map(normalizeRequest).filter(item => item.ticketId || item.fullName);
-        if (freshList.length > 0) {
-          const seenIds = new Set();
-          const merged = [];
-          for (const item of [...freshList, ...leaveRequests]) {
-            const key = item.ticketId || `${item.fullName}_${item.startDate}_${item.leaveType}`;
-            if (seenIds.has(key)) continue;
-            seenIds.add(key);
-            merged.push(item);
+      function populateNameDatalist(users) {
+        if (!els.datalistNama) return;
+        const uniqueNames = Array.from(
+          new Set(
+            (users || [])
+              .map((u) => (u.nama || "").trim())
+              .filter(Boolean)
+          )
+        );
+        els.datalistNama.innerHTML = uniqueNames
+          .map((name) => `<option value="${escapeHtml(name)}"></option>`)
+          .join("");
+      }
+
+      function escapeHtml(str) {
+        return String(str)
+          .replace(/&/g, "&amp;")
+          .replace(/</g, "&lt;")
+          .replace(/>/g, "&gt;")
+          .replace(/"/g, "&quot;");
+      }
+
+      function normalizeUserRecords(rawPayload) {
+        const list = Array.isArray(rawPayload)
+          ? rawPayload
+          : Array.isArray(rawPayload?.data)
+          ? rawPayload.data
+          : Array.isArray(rawPayload?.users)
+          ? rawPayload.users
+          : Array.isArray(rawPayload?.records)
+          ? rawPayload.records
+          : [];
+
+        return list
+          .map((row) => ({
+            nama: String(row.nama ?? row.nama_lengkap ?? row.name ?? row.Nama ?? "").trim(),
+            role: String(row.role ?? row.jabatan ?? row.level ?? row.Role ?? "Karyawan").trim(),
+            password: String(row.password ?? row.sandi ?? row.pass ?? row.Password ?? "").trim(),
+            bagian: String(row.bagian ?? row.departemen ?? row.divisi ?? row.Bagian ?? "").trim()
+          }))
+          .filter((item) => item.nama.length > 0);
+      }
+
+      function parseCsvText(csvText) {
+        const lines = csvText
+          .split(/\r?\n/)
+          .map((l) => l.trim())
+          .filter(Boolean);
+        if (lines.length < 2) return [];
+
+        const headers = lines[0].split(",").map((h) => h.trim().toLowerCase().replace(/^"|"$/g, ""));
+        const rows = [];
+
+        for (let i = 1; i < lines.length; i++) {
+          const cols = lines[i].split(",").map((c) => c.trim().replace(/^"|"$/g, ""));
+          const obj = {};
+          headers.forEach((h, idx) => {
+            obj[h] = cols[idx] ?? "";
+          });
+          rows.push(obj);
+        }
+        return normalizeUserRecords(rows);
+      }
+
+      async function loadSpreadsheetData(forceRefresh = false) {
+        const endpointUrl = getEndpointUrl();
+        renderFooterLabel();
+
+        if (!endpointUrl) {
+          state.users = FALLBACK_USERS.slice();
+          populateNameDatalist(state.users);
+          setStatus("Mode lokal siap (URL belum diatur — klik Pengaturan URL jika perlu).", "normal", false);
+          return;
+        }
+
+        if (!isValidUrl(endpointUrl)) {
+          state.users = FALLBACK_USERS.slice();
+          populateNameDatalist(state.users);
+          setStatus("Format URL tidak valid. Cek Pengaturan URL.", "error", true);
+          return;
+        }
+
+        state.isLoading = true;
+        setStatus("Memuat data...", "normal", false);
+
+        const controller = new AbortController();
+        const timer = setTimeout(() => controller.abort(), FETCH_TIMEOUT_MS);
+
+        try {
+          const finalUrl = forceRefresh
+            ? `${endpointUrl}${endpointUrl.includes("?") ? "&" : "?"}_ts=${Date.now()}`
+            : endpointUrl;
+
+          const response = await fetch(finalUrl, {
+            method: "GET",
+            signal: controller.signal,
+            cache: "no-store"
+          });
+
+          if (!response.ok) {
+            throw new Error(`HTTP ${response.status}`);
           }
-          leaveRequests = merged;
-          saveLocalRequestsToStorage(leaveRequests);
-          r = leaveRequests.find(x => x.ticketId === docId) || r;
+
+          const rawText = await response.text();
+          let parsedUsers = [];
+
+          try {
+            const jsonData = JSON.parse(rawText);
+            parsedUsers = normalizeUserRecords(jsonData);
+          } catch {
+            parsedUsers = parseCsvText(rawText);
+          }
+
+          if (parsedUsers.length > 0) {
+            state.users = parsedUsers;
+            populateNameDatalist(state.users);
+            setStatus(`Data termuat (${parsedUsers.length} akun).`, "success", false);
+          } else {
+            state.users = FALLBACK_USERS.slice();
+            populateNameDatalist(state.users);
+            setStatus("Data kosong / format tidak sesuai. Memakai data cadangan.", "error", true);
+          }
+        } catch (err) {
+          console.error("Gagal memuat data spreadsheet:", err);
+          state.users = FALLBACK_USERS.slice();
+          populateNameDatalist(state.users);
+
+          if (err && err.name === "AbortError") {
+            setStatus("Koneksi lambat / timeout. Memakai data cadangan.", "error", true);
+          } else {
+            setStatus("Tidak dapat terhubung ke URL. Cek izin/URL atau pakai data cadangan.", "error", true);
+          }
+        } finally {
+          clearTimeout(timer);
+          state.isLoading = false;
         }
       }
-    } catch (_) {}
-  }
-  if (!r) return;
 
-  const field = (label, val) => `<div><p class="text-[11px] font-bold uppercase text-slate-500">${label}</p><div class="text-sm font-medium mt-0.5">${val || '-'}</div></div>`;
+      // Modal Pengaturan URL
+      function openUrlModal() {
+        if (!els.urlModal) {
+          const current = getEndpointUrl();
+          const next = window.prompt("Masukkan URL Web App / Spreadsheet:", current);
+          if (next !== null) {
+            const cleaned = next.trim();
+            if (!isValidUrl(cleaned)) {
+              alert("URL harus diawali http:// atau https://");
+              return;
+            }
+            safeSetStorage(STORAGE_URL_KEY, cleaned);
+            loadSpreadsheetData(true);
+          }
+          return;
+        }
 
-  let actionsHtml = '';
-  const stLower = String(r.statusAkhir || '').trim().toLowerCase();
-  const canAct = stLower !== 'disetujui' && stLower !== 'ditolak';
-  if (canAct && ['SV', 'CSV', 'MGA'].includes(currentUser.role)) {
-    const roleLabel = currentUser.role;
-    actionsHtml = `
-      <div class="pt-4 border-t">
-        <label class="text-xs font-bold text-slate-700">Catatan ${escapeHtml(roleLabel)}</label>
-        <textarea id="noteInput" rows="2" class="w-full border border-slate-300 rounded-xl px-3 py-2 mt-1 text-sm focus:outline-none focus:border-[#00856F]" placeholder="Opsional..."></textarea>
-        <div class="flex gap-2 justify-end mt-3">
-          <button onclick="processRequest('${escapeHtml(r.ticketId)}', '${escapeHtml(roleLabel)}', 'Ditolak')" class="px-4 py-2 bg-rose-600 hover:bg-rose-700 text-white rounded-xl text-xs font-semibold">Tolak</button>
-          <button onclick="processRequest('${escapeHtml(r.ticketId)}', '${escapeHtml(roleLabel)}', 'Disetujui')" class="px-4 py-2 bg-emerald-600 hover:bg-emerald-700 text-white rounded-xl text-xs font-semibold">Setujui</button>
-        </div>
-      </div>`;
-  } else if (canAct && currentUser.role === 'Admin') {
-    actionsHtml = `
-      <div class="pt-4 border-t">
-        <label class="text-xs font-bold text-slate-700">Catatan HRD</label>
-        <textarea id="noteInput" rows="2" class="w-full border border-slate-300 rounded-xl px-3 py-2 mt-1 text-sm focus:outline-none focus:border-[#00856F]" placeholder="Opsional..."></textarea>
-        <div class="flex gap-2 justify-end mt-3">
-          <button onclick="processRequest('${escapeHtml(r.ticketId)}', 'HRD', 'Ditolak')" class="px-4 py-2 bg-rose-600 hover:bg-rose-700 text-white rounded-xl text-xs font-semibold">Tolak</button>
-          <button onclick="processRequest('${escapeHtml(r.ticketId)}', 'HRD', 'Disetujui')" class="px-4 py-2 bg-emerald-600 hover:bg-emerald-700 text-white rounded-xl text-xs font-semibold">Setujui</button>
-        </div>
-      </div>`;
-  }
+        if (els.inputSheetTitle) {
+          els.inputSheetTitle.value = getSheetLabel();
+        }
+        if (els.inputEndpointUrl) {
+          els.inputEndpointUrl.value = getEndpointUrl();
+        }
 
-  document.getElementById('detailBody').innerHTML = `
-    <div class="grid grid-cols-2 gap-4">
-      ${field('Tiket', escapeHtml(r.ticketId))} ${field('Status', statusBadge(r.statusAkhir))}
-      ${field('Nama', escapeHtml(r.fullName))} ${field('Bagian / Divisi / Jabatan', `${escapeHtml(r.department)} / ${escapeHtml(r.divisiDetail || r.department)} / ${escapeHtml(r.position)}`)}
-      ${field('Jenis Izin', escapeHtml(r.leaveType))} ${field('Durasi', `${escapeHtml(r.durationDays)} Hari`)}
-      ${field('Tanggal Mulai', escapeHtml(r.startDate))} ${field('Tanggal Selesai', escapeHtml(r.endDate))}
-      ${r.timeRange && r.timeRange !== '-' ? field('Jam Izin', escapeHtml(r.timeRange)) : ''}
-    </div>
-    <div class="pt-2">
-      <p class="text-[11px] font-bold uppercase text-slate-500 mb-1">Alasan</p>
-      <p class="bg-slate-50 p-3 rounded-xl border border-slate-200 whitespace-pre-line">${escapeHtml(r.reason)}</p>
-    </div>
-    <div class="pt-2 border-t space-y-1.5 text-xs">
-      <p class="text-[11px] font-bold uppercase text-slate-500">Riwayat Persetujuan</p>
-      <p><span class="font-semibold">SV:</span> ${escapeHtml(r.statusSV || '-')} ${r.catatanSV ? `— <span class="italic text-slate-600">"${escapeHtml(r.catatanSV)}"</span>` : ''}</p>
-      <p><span class="font-semibold">CSV:</span> ${escapeHtml(r.statusCSV || '-')} ${r.catatanCSV ? `— <span class="italic text-slate-600">"${escapeHtml(r.catatanCSV)}"</span>` : ''}</p>
-      <p><span class="font-semibold">MGA:</span> ${escapeHtml(r.statusMGA || '-')} ${r.catatanMGA ? `— <span class="italic text-slate-600">"${escapeHtml(r.catatanMGA)}"</span>` : ''}</p>
-      <p><span class="font-semibold">HRD:</span> ${escapeHtml(r.statusHRD || '-')} ${r.catatanHRD ? `— <span class="italic text-slate-600">"${escapeHtml(r.catatanHRD)}"</span>` : ''}</p>
-    </div>
-    ${actionsHtml}
-    <div class="flex justify-end gap-2 pt-3 border-t">
-      ${r.statusAkhir === 'Disetujui' ? `<button onclick="printLeaveSlip('${escapeHtml(r.ticketId)}')" class="px-4 py-2 bg-[#00856F] hover:bg-[#006b58] text-white rounded-xl text-xs font-semibold">Cetak Bukti Izin</button>` : ''}
-      <button onclick="closeDetailModal()" class="px-4 py-2 bg-slate-800 hover:bg-slate-900 text-white rounded-xl text-xs font-semibold">Tutup</button>
-    </div>
-  `;
-  document.getElementById('detailModal').style.display = 'flex';
-  document.getElementById('detailModal').classList.remove('hidden');
-  safeRenderIcons();
-};
+        els.urlModal.classList.add("open");
+        setTimeout(() => {
+          els.inputEndpointUrl?.focus();
+        }, 20);
+      }
 
-window.closeDetailModal = function() {
-  document.getElementById('detailModal').style.display = 'none';
-  document.getElementById('detailModal').classList.add('hidden');
-};
+      function closeUrlModal() {
+        els.urlModal?.classList.remove("open");
+      }
 
-window.processRequest = async function(ticketId, level, status) {
-  const r = leaveRequests.find(x => x.ticketId === ticketId);
-  if (!r) return;
-  const noteEl = document.getElementById('noteInput');
-  const note = noteEl ? noteEl.value.trim() : '';
+      function handleRoleSelect(button) {
+        const selectedRole = button?.dataset?.role;
+        if (!selectedRole) return;
 
-  if (status === 'Ditolak') {
-    r.statusAkhir = 'Ditolak';
-    if (level === 'SV') { r.statusSV = 'Ditolak'; r.catatanSV = note; }
-    if (level === 'MGA') { r.statusMGA = 'Ditolak'; r.catatanMGA = note; }
-    if (level === 'CSV') { r.statusCSV = 'Ditolak'; r.catatanCSV = note; }
-    if (level === 'HRD') { r.statusHRD = 'Ditolak'; r.catatanHRD = note; }
-  } else {
-    if (level === 'SV') { r.statusSV = 'Disetujui'; r.catatanSV = note; r.statusAkhir = 'Menunggu HRD'; }
-    if (level === 'CSV') { r.statusCSV = 'Disetujui'; r.catatanCSV = note; r.statusAkhir = 'Menunggu HRD'; }
-    if (level === 'MGA') { r.statusMGA = 'Disetujui'; r.catatanMGA = note; r.statusAkhir = 'Menunggu HRD'; }
-    if (level === 'HRD') { r.statusHRD = 'Disetujui'; r.catatanHRD = note; r.statusAkhir = 'Disetujui'; }
-  }
+        state.role = selectedRole;
+        els.roleButtons.forEach((btn) => {
+          const isActive = btn === button;
+          btn.classList.toggle("active", isActive);
+          btn.setAttribute("aria-selected", String(isActive));
+        });
 
-  r.action = 'updateRequest';
-  r.updatedAt = new Date().toISOString();
+        clearFeedback();
+      }
 
-  saveLocalRequestsToStorage(leaveRequests);
-  await syncToSpreadsheet(r);
+      function handleLoginSubmit(event) {
+        event.preventDefault();
+        clearFeedback();
 
-  showToast(`Pengajuan berhasil di-${status}.`, 'success');
-  closeDetailModal();
-  renderData();
-};
+        const namaInputVal = (els.namaInput?.value || "").trim();
+        const passwordVal = (els.passwordInput?.value || "").trim();
 
-window.printLeaveSlip = function(ticketId) {
-  const r = leaveRequests.find(x => x.ticketId === ticketId);
-  if (!r) return;
-  const printArea = document.getElementById('printArea');
-  printArea.innerHTML = `
-    <div style="padding:24px;font-family:Inter,sans-serif;color:#0f172a;max-width:680px;margin:auto;border:1px solid #cbd5e1;">
-      <div style="border-bottom:2px solid #00856F;padding-bottom:10px;margin-bottom:16px;display:flex;justify-content:space-between;align-items:center;">
-        <div>
-          <h2 style="margin:0;font-size:18px;font-weight:800;">SURAT IZIN KARYAWAN — PT HOUTECH INDONESIA</h2>
-          <p style="margin:2px 0 0;font-size:11px;color:#475569;">Dokumen Digital Sistem e-Izin HTI</p>
-        </div>
-        <div style="font-family:monospace;font-size:12px;font-weight:700;">${escapeHtml(r.ticketId)}</div>
-      </div>
-      <table style="width:100%;font-size:12px;border-collapse:collapse;margin-bottom:16px;">
-        <tr><td style="padding:4px 0;width:150px;color:#475569;">Nama Lengkap</td><td style="padding:4px 0;font-weight:600;">: ${escapeHtml(r.fullName)}</td></tr>
-        <tr><td style="padding:4px 0;color:#475569;">Divisi / Jabatan</td><td style="padding:4px 0;">: ${escapeHtml(r.department)} / ${escapeHtml(r.position)}</td></tr>
-        <tr><td style="padding:4px 0;color:#475569;">Jenis Izin</td><td style="padding:4px 0;font-weight:600;">: ${escapeHtml(r.leaveType)}</td></tr>
-        <tr><td style="padding:4px 0;color:#475569;">Tanggal</td><td style="padding:4px 0;">: ${formatDateRange(r)} (${escapeHtml(r.durationDays)} Hari)</td></tr>
-        ${r.timeRange && r.timeRange !== '-' ? `<tr><td style="padding:4px 0;color:#475569;">Jam</td><td style="padding:4px 0;">: ${escapeHtml(r.timeRange)}</td></tr>` : ''}
-        <tr><td style="padding:4px 0;color:#475569;vertical-align:top;">Alasan</td><td style="padding:4px 0;">: ${escapeHtml(r.reason)}</td></tr>
-      </table>
-      <table style="width:100%;font-size:11px;text-align:center;border-collapse:collapse;margin-top:24px;">
-        <tr>
-          <td style="border:1px solid #cbd5e1;padding:8px;">Pemohon<br><br><br><b>${escapeHtml(r.fullName)}</b></td>
-          <td style="border:1px solid #cbd5e1;padding:8px;">Supervisor (SV)<br><br><b>${escapeHtml(r.statusSV)}</b><br><span style="color:#64748b;">${escapeHtml(r.catatanSV || '')}</span></td>
-          <td style="border:1px solid #cbd5e1;padding:8px;">Chief SV (CSV)<br><br><b>${escapeHtml(r.statusCSV)}</b><br><span style="color:#64748b;">${escapeHtml(r.catatanCSV || '')}</span></td>
-          <td style="border:1px solid #cbd5e1;padding:8px;">MGA<br><br><b>${escapeHtml(r.statusMGA)}</b><br><span style="color:#64748b;">${escapeHtml(r.catatanMGA || '')}</span></td>
-          <td style="border:1px solid #cbd5e1;padding:8px;">HRD / Admin<br><br><b>${escapeHtml(r.statusHRD)}</b><br><span style="color:#64748b;">${escapeHtml(r.catatanHRD || '')}</span></td>
-        </tr>
-      </table>
-    </div>
-  `;
-  window.print();
-};
+        if (!namaInputVal) {
+          showFeedback("Silakan isi Nama Lengkap terlebih dahulu.", "error");
+          els.namaInput?.focus();
+          return;
+        }
 
-window.testSpreadsheetConnection = async function() {
-  const input = document.getElementById('spreadsheetUrlInput');
-  const box = document.getElementById('connTestResult');
-  const url = (input?.value || '').trim();
-  if (!box) return;
-  box.className = 'p-3 rounded-xl border border-slate-200 bg-slate-50 text-slate-700 text-xs font-mono whitespace-pre-wrap break-all';
-  box.textContent = 'Menguji koneksi ke ' + url + ' ...';
-  try {
-    const res = await fetchApiData(`${url}?action=getEmployees`);
-    const list = Array.isArray(res) ? res : (Array.isArray(res?.data) ? res.data : []);
-    box.className = 'p-3 rounded-xl border border-emerald-200 bg-emerald-50 text-emerald-800 text-xs font-mono whitespace-pre-wrap break-all';
-    box.textContent = `BERHASIL TERHUBUNG!
-Jumlah data karyawan terbaca: ${list.length}
-Sample: ${JSON.stringify(list[0] || res, null, 2)}`;
-  } catch (err) {
-    box.className = 'p-3 rounded-xl border border-rose-200 bg-rose-50 text-rose-800 text-xs font-mono whitespace-pre-wrap break-all';
-    box.textContent = `GAGAL TERHUBUNG:
-${err.message}
+        if (!passwordVal) {
+          showFeedback("Silakan isi Password terlebih dahulu.", "error");
+          els.passwordInput?.focus();
+          return;
+        }
 
-Pastikan:
-1. Apps Script sudah di-Deploy (New version) dengan Who has access = Anyone.
-2. doGet(e) mendukung ?action=getEmployees dan JSONP (callback).`;
-  }
-};
+        const matchedUser = state.users.find(
+          (u) =>
+            u.nama.toLowerCase() === namaInputVal.toLowerCase() &&
+            u.role.toLowerCase() === state.role.toLowerCase()
+        );
 
+        if (!matchedUser) {
+          showFeedback(
+            `Akun dengan nama "${namaInputVal}" dan role "${state.role}" tidak ditemukan pada data saat ini.`,
+            "error"
+          );
+          return;
+        }
 
+        if (matchedUser.password && matchedUser.password !== passwordVal) {
+          showFeedback("Password tidak sesuai. Silakan periksa kembali.", "error");
+          els.passwordInput?.focus();
+          return;
+        }
 
-function canEmployeeModifyRequest(r) {
-  if (!r) return false;
-  const stAkhir = String(r.statusAkhir || '').trim().toLowerCase();
-  const stSv = String(r.statusSV || '').trim().toLowerCase();
-  if (stAkhir.includes('disetujui') || stAkhir.includes('acc') || stAkhir.includes('ditolak') || stAkhir.includes('batal')) return false;
-  if (stSv.includes('disetujui') || stSv.includes('acc') || stSv.includes('ditolak')) return false;
-  return true;
-}
+        showFeedback(`Login berhasil sebagai ${matchedUser.role}.`, "success");
+        els.loginForm.style.display = "none";
+        if (els.sessionTitle && els.sessionDetail && els.sessionPanel) {
+          els.sessionTitle.textContent = `Selamat datang, ${matchedUser.nama}`;
+          els.sessionDetail.textContent = `Role: ${matchedUser.role}${matchedUser.bagian ? ` • Bagian: ${matchedUser.bagian}` : ""} • Sumber: ${getSheetLabel()}`;
+          els.sessionPanel.classList.add("active");
+        }
+      }
 
-window.onEditLeaveTypeChange = function() {
-  const type = document.getElementById('editLeaveType')?.value || '';
-  const wrap = document.getElementById('editTimeWrapper');
-  const lbl = document.getElementById('editTimeLabel');
-  const inp = document.getElementById('editTimeRange');
-  if (!wrap || !lbl || !inp) return;
-  if (type === 'Izin Datang Terlambat') {
-    wrap.classList.remove('hidden');
-    lbl.textContent = 'Jam Perkiraan Datang';
-    if (!inp.value) inp.value = '09:00';
-  } else if (type === 'Izin Pulang Cepat') {
-    wrap.classList.remove('hidden');
-    lbl.textContent = 'Jam Rencana Pulang';
-    if (!inp.value) inp.value = '14:00';
-  } else {
-    wrap.classList.add('hidden');
-    inp.value = '';
-  }
-};
+      function handleLogout() {
+        if (els.sessionPanel) els.sessionPanel.classList.remove("active");
+        if (els.loginForm) {
+          els.loginForm.style.display = "block";
+          els.loginForm.reset();
+        }
+        clearFeedback();
+        loadSpreadsheetData(false);
+      }
 
-window.recalcEditDuration = function() {
-  const s = document.getElementById('editStartDate')?.value || '';
-  const e = document.getElementById('editEndDate')?.value || '';
-  const out = document.getElementById('editDurationDays');
-  if (!out) return;
-  if (!s || !e) { out.value = 0; return; }
-  const d1 = new Date(s + 'T00:00:00');
-  const d2 = new Date(e + 'T00:00:00');
-  if (d2 < d1) { out.value = 0; return; }
-  out.value = Math.round((d2 - d1) / 86400000) + 1;
-};
+      // Event delegation di level document agar tombol "Pengaturan URL" selalu merespons
+      document.addEventListener(
+        "click",
+        (e) => {
+          const target = e.target.closest("#btnPengaturanUrl, .btn-url-settings, [data-action='pengaturan-url']");
+          if (target) {
+            e.preventDefault();
+            e.stopPropagation();
+            openUrlModal();
+          }
+        },
+        true
+      );
 
-window.openEditOwnRequestModal = function(ticketId) {
-  const r = leaveRequests.find(x => x.ticketId === ticketId);
-  if (!r) return;
-  if (!canEmployeeModifyRequest(r)) {
-    showToast('Pengajuan sudah diproses/disetujui SV sehingga tidak bisa diubah.', 'error');
-    return;
-  }
-  document.getElementById('editTicketId').value = r.ticketId;
-  document.getElementById('editTicketLabel').textContent = r.ticketId;
-  document.getElementById('editLeaveType').value = r.leaveType || 'Cuti Tahunan';
-  document.getElementById('editStartDate').value = toIsoDateInput(r.startDate);
-  document.getElementById('editEndDate').value = toIsoDateInput(r.endDate || r.startDate);
-  document.getElementById('editTimeRange').value = r.timeRange && r.timeRange !== '-' ? r.timeRange : '';
-  document.getElementById('editReason').value = r.reason || '';
-  onEditLeaveTypeChange();
-  recalcEditDuration();
-
-  const modal = document.getElementById('editRequestModal');
-  modal.style.display = 'flex';
-  modal.classList.remove('hidden');
-  safeRenderIcons();
-};
-
-window.closeEditOwnRequestModal = function() {
-  const modal = document.getElementById('editRequestModal');
-  modal.style.display = 'none';
-  modal.classList.add('hidden');
-};
-
-window.saveEditOwnRequest = async function() {
-  const ticketId = document.getElementById('editTicketId')?.value || '';
-  const idx = leaveRequests.findIndex(x => x.ticketId === ticketId);
-  if (idx < 0) return;
-  const r = leaveRequests[idx];
-  if (!canEmployeeModifyRequest(r)) {
-    showToast('Pengajuan sudah diproses SV dan tidak dapat diubah.', 'error');
-    closeEditOwnRequestModal();
-    return;
-  }
-
-  const leaveType = document.getElementById('editLeaveType').value;
-  const startDate = document.getElementById('editStartDate').value;
-  const endDate = document.getElementById('editEndDate').value;
-  const reason = document.getElementById('editReason').value.trim();
-  const timeRange = document.getElementById('editTimeRange').value || '-';
-  const durationDays = parseInt(document.getElementById('editDurationDays').value, 10) || 0;
-
-  if (!leaveType || !startDate || !endDate || !reason) {
-    showToast('Lengkapi jenis, tanggal mulai, tanggal selesai, dan alasan.', 'error');
-    return;
-  }
-  if (new Date(endDate + 'T00:00:00') < new Date(startDate + 'T00:00:00') || durationDays <= 0) {
-    showToast('Tanggal selesai tidak boleh lebih awal dari tanggal mulai.', 'error');
-    return;
-  }
-
-  r.leaveType = leaveType;
-  r.startDate = startDate;
-  r.endDate = endDate;
-  r.durationDays = durationDays;
-  r.timeRange = timeRange;
-  r.reason = reason;
-  r.statusSV = 'Menunggu';
-  r.statusAkhir = stageToPendingStatus(getAvailableStagesForDepartment(r.department)[0]);
-  r.action = 'updateRequest';
-  r.updatedAt = new Date().toISOString();
-  leaveRequests[idx] = r;
-
-  saveLocalRequestsToStorage(leaveRequests);
-  await syncToSpreadsheet(r);
-  closeEditOwnRequestModal();
-  showToast(`Perubahan tanggal & detail ${ticketId} berhasil disimpan.`, 'success');
-  renderData();
-};
-
-// ==================== CANCEL & DELETE RECORD PENGAJUAN ====================
-window.cancelOwnRequest = async function(ticketId) {
-  const idx = leaveRequests.findIndex(x => x.ticketId === ticketId);
-  if (idx < 0) return;
-  const r = leaveRequests[idx];
-  if (!confirm(`Batalkan pengajuan izin/cuti ${ticketId} (${r.leaveType})?`)) return;
-
-  r.statusAkhir = 'Dibatalkan';
-  r.action = 'cancelRequest';
-  r.updatedAt = new Date().toISOString();
-  leaveRequests[idx] = r;
-
-  saveLocalRequestsToStorage(leaveRequests);
-  await syncToSpreadsheet(r);
-  showToast(`Pengajuan ${ticketId} dibatalkan (status Dibatalkan).`, 'info');
-  renderData();
-};
-
-window.deleteOwnRequest = async function(ticketId) {
-  const idx = leaveRequests.findIndex(x => x.ticketId === ticketId);
-  if (idx < 0) return;
-  const r = leaveRequests[idx];
-  if (!confirm(`Hapus permanen record pengajuan ${ticketId} (${r.leaveType}) karena salah input?`)) return;
-
-  leaveRequests.splice(idx, 1);
-  saveLocalRequestsToStorage(leaveRequests);
-
-  const webhookUrl = getSpreadsheetWebhookUrl();
-  if (webhookUrl) {
-    try {
-      setSyncStatus('syncing', 'Menghapus...');
-      await fetch(webhookUrl, {
-        method: 'POST',
-        mode: 'no-cors',
-        headers: { 'Content-Type': 'text/plain;charset=utf-8' },
-        body: JSON.stringify({
-          action: 'deleteRequest',
-          sheetName: 'Data_Izin_HTI',
-          ticketId: r.ticketId,
-          'No Tiket': r.ticketId,
-          fullName: r.fullName,
-          startDate: r.startDate,
-          leaveType: r.leaveType
-        })
+      document.addEventListener("keydown", (e) => {
+        if (e.key === "Escape" && els.urlModal?.classList.contains("open")) {
+          closeUrlModal();
+        }
       });
-      setSyncStatus('ok', 'Tersinkron');
-    } catch (_) {
-      setSyncStatus('error', 'Lokal Aktif');
-    }
-  }
 
-  showToast(`Record ${ticketId} dihapus.`, 'success');
-  renderData();
-};
+      document.addEventListener("DOMContentLoaded", () => {
+        els.roleButtons.forEach((btn) => {
+          btn.addEventListener("click", () => handleRoleSelect(btn));
+        });
 
-// ==================== DOWNLOAD CSV & PDF (HRD) ====================
-function csvCell(v) {
-  const s = String(v ?? '').replace(/"/g, '""');
-  return `"${s}"`;
-}
+        els.loginForm?.addEventListener("submit", handleLoginSubmit);
+        els.btnMuatUlang?.addEventListener("click", () => loadSpreadsheetData(true));
+        els.btnLogout?.addEventListener("click", handleLogout);
 
-function triggerCsvDownload(filename, headers, rows) {
-  const lines = [
-    headers.map(csvCell).join(','),
-    ...rows.map(row => row.map(csvCell).join(','))
-  ];
-  const blob = new Blob(['\ufeff' + lines.join('\r\n')], { type: 'text/csv;charset=utf-8;' });
-  const url = URL.createObjectURL(blob);
-  const a = document.createElement('a');
-  a.href = url;
-  a.download = filename;
-  document.body.appendChild(a);
-  a.click();
-  document.body.removeChild(a);
-  setTimeout(() => URL.revokeObjectURL(url), 1000);
-}
+        els.btnBatalUrl?.addEventListener("click", closeUrlModal);
 
-function openPrintReport(titleHtml, subtitleHtml, tableHtml) {
-  const printArea = document.getElementById('printArea');
-  if (!printArea) return;
-  printArea.innerHTML = `
-    <div style="padding:20px;font-family:Inter,sans-serif;color:#0f172a;">
-      <div style="border-bottom:2px solid #00856F;padding-bottom:8px;margin-bottom:14px;">
-        <h2 style="margin:0;font-size:17px;font-weight:800;">${titleHtml}</h2>
-        <p style="margin:3px 0 0;font-size:11px;color:#475569;">${subtitleHtml}</p>
-      </div>
-      ${tableHtml}
-    </div>
-  `;
-  window.print();
-}
+        els.urlModal?.addEventListener("click", (e) => {
+          if (e.target === els.urlModal) closeUrlModal();
+        });
 
-function getFilteredHrdLogRows() {
-  const statusFilter = document.getElementById('hrdLogStatusFilter')?.value || 'ALL';
-  const searchVal = (document.getElementById('hrdLogSearch')?.value || '').trim().toLowerCase();
-  return leaveRequests.filter(r => {
-    const st = String(r.statusAkhir || '').trim();
-    if (statusFilter === 'Disetujui' && st !== 'Disetujui') return false;
-    if (statusFilter === 'Ditolak' && st !== 'Ditolak') return false;
-    if (statusFilter === 'Dibatalkan' && st !== 'Dibatalkan') return false;
-    if (statusFilter === 'Menunggu' && ['Disetujui', 'Ditolak', 'Dibatalkan'].includes(st)) return false;
-    if (!searchVal) return true;
-    return [r.ticketId, r.fullName, r.department, r.divisiDetail, r.leaveType, r.statusAkhir, r.reason]
-      .some(v => String(v || '').toLowerCase().includes(searchVal));
-  });
-}
+        els.btnResetDefaultUrl?.addEventListener("click", () => {
+          safeSetStorage(STORAGE_URL_KEY, DEFAULT_ENDPOINT_URL);
+          safeSetStorage(STORAGE_LABEL_KEY, DEFAULT_SHEET_LABEL);
+          closeUrlModal();
+          loadSpreadsheetData(true);
+        });
 
-window.downloadHrdLogCsv = function() {
-  const rows = getFilteredHrdLogRows();
-  if (!rows.length) {
-    showToast('Tidak ada data izin/cuti untuk diunduh.', 'info');
-    return;
-  }
-  const headers = ['No Tiket', 'Nama Lengkap', 'Bagian', 'Divisi', 'Jabatan', 'Jenis Izin', 'Tgl Mulai', 'Tgl Selesai', 'Durasi (Hari)', 'Jam', 'Status Akhir', 'Alasan'];
-  const dataRows = rows.map(r => [
-    r.ticketId, r.fullName, r.department, r.divisiDetail, r.position, r.leaveType,
-    r.startDate, r.endDate, r.durationDays || 0, r.timeRange || '-', r.statusAkhir, r.reason
-  ]);
-  triggerCsvDownload(`Rekap_Izin_Cuti_HTI_${new Date().toISOString().slice(0, 10)}.csv`, headers, dataRows);
-  showToast(`CSV berhasil diunduh (${rows.length} baris).`, 'success');
-};
+        els.btnSimpanUrl?.addEventListener("click", () => {
+          const nextUrl = (els.inputEndpointUrl?.value || "").trim();
+          const nextLabel = (els.inputSheetTitle?.value || "").trim() || DEFAULT_SHEET_LABEL;
 
-window.downloadHrdLogPdf = function() {
-  const rows = getFilteredHrdLogRows();
-  if (!rows.length) {
-    showToast('Tidak ada data izin/cuti untuk dicetak ke PDF.', 'info');
-    return;
-  }
-  const bodyRows = rows.map(r => `
-    <tr>
-      <td style="border:1px solid #cbd5e1;padding:6px;font-family:monospace;font-size:10px;">${escapeHtml(r.ticketId)}</td>
-      <td style="border:1px solid #cbd5e1;padding:6px;font-size:11px;font-weight:600;">${escapeHtml(r.fullName)}</td>
-      <td style="border:1px solid #cbd5e1;padding:6px;font-size:11px;">${escapeHtml(r.department || '-')} / ${escapeHtml(r.divisiDetail || '-')}</td>
-      <td style="border:1px solid #cbd5e1;padding:6px;font-size:11px;">${escapeHtml(r.leaveType)}</td>
-      <td style="border:1px solid #cbd5e1;padding:6px;font-size:11px;">${formatDateRange(r)}</td>
-      <td style="border:1px solid #cbd5e1;padding:6px;font-size:11px;text-align:center;">${escapeHtml(r.durationDays || 0)} hr</td>
-      <td style="border:1px solid #cbd5e1;padding:6px;font-size:11px;">${escapeHtml(r.statusAkhir)}</td>
-    </tr>
-  `).join('');
+          if (!isValidUrl(nextUrl)) {
+            alert("URL tidak valid. Pastikan diawali http:// atau https://");
+            els.inputEndpointUrl?.focus();
+            return;
+          }
 
-  openPrintReport(
-    'REKAP DATA IZIN & CUTI KARYAWAN — PT HOUTECH INDONESIA',
-    `Dicetak pada: ${new Date().toLocaleString('id-ID')} • Total: ${rows.length} data`,
-    `<table style="width:100%;border-collapse:collapse;">
-      <thead>
-        <tr style="background:#f1f5f9;font-size:10px;text-transform:uppercase;">
-          <th style="border:1px solid #cbd5e1;padding:6px;text-align:left;">Tiket</th>
-          <th style="border:1px solid #cbd5e1;padding:6px;text-align:left;">Nama</th>
-          <th style="border:1px solid #cbd5e1;padding:6px;text-align:left;">Bagian / Divisi</th>
-          <th style="border:1px solid #cbd5e1;padding:6px;text-align:left;">Jenis</th>
-          <th style="border:1px solid #cbd5e1;padding:6px;text-align:left;">Tanggal</th>
-          <th style="border:1px solid #cbd5e1;padding:6px;text-align:center;">Durasi</th>
-          <th style="border:1px solid #cbd5e1;padding:6px;text-align:left;">Status</th>
-        </tr>
-      </thead>
-      <tbody>${bodyRows}</tbody>
-    </table>`
-  );
-};
+          safeSetStorage(STORAGE_URL_KEY, nextUrl);
+          safeSetStorage(STORAGE_LABEL_KEY, nextLabel);
+          closeUrlModal();
+          loadSpreadsheetData(true);
+        });
 
-function getHrdQuotaRows() {
-  const defaultQuota = getDefaultAnnualQuota();
-  const customQuotas = getCustomQuotas();
-  const activeYear = String(new Date().getFullYear());
-  const searchVal = (document.getElementById('hrdCutiSearch')?.value || '').trim().toLowerCase();
-
-  const usedByName = {};
-  leaveRequests.forEach(r => {
-    const lt = String(r.leaveType || '').trim().toLowerCase();
-    const st = String(r.statusAkhir || '').trim().toLowerCase();
-    if (!lt.includes('cuti')) return;
-    if (!(st === 'disetujui' || st.includes('disetujui') || st.includes('acc'))) return;
-    const dateStr = String(r.startDate || r.createdAt || '').trim();
-    const isoMatch = dateStr.match(/^(\d{4})[-/]/);
-    const dmyMatch = dateStr.match(/(\d{2})[-/](\d{2})[-/](\d{4})/);
-    const yearFound = isoMatch ? isoMatch[1] : (dmyMatch ? dmyMatch[3] : null);
-    if (yearFound && yearFound !== activeYear) return;
-    const nameKey = String(r.fullName || r.employeeId || '').trim().toLowerCase();
-    if (!nameKey) return;
-    const days = Number(r.durationDays) > 0 ? Number(r.durationDays) : 1;
-    usedByName[nameKey] = (usedByName[nameKey] || 0) + days;
-  });
-
-  const mapEmployees = new Map();
-  (cachedEmployees || []).forEach(u => {
-    const n = String(u.NAMA || '').trim();
-    if (!n) return;
-    mapEmployees.set(n.toLowerCase(), { nama: n, bagian: u.BAGIAN || '-', divisi: u.DIVISI || u.BAGIAN || '-' });
-  });
-  leaveRequests.forEach(r => {
-    const n = String(r.fullName || '').trim();
-    if (!n) return;
-    const k = n.toLowerCase();
-    if (!mapEmployees.has(k)) {
-      mapEmployees.set(k, { nama: n, bagian: r.department || '-', divisi: r.divisiDetail || r.department || '-' });
-    }
-  });
-
-  return Array.from(mapEmployees.values())
-    .filter(emp => !searchVal || [emp.nama, emp.bagian, emp.divisi].some(v => String(v || '').toLowerCase().includes(searchVal)))
-    .map(emp => {
-      const quota = customQuotas[emp.nama] !== undefined ? Number(customQuotas[emp.nama]) : defaultQuota;
-      const used = usedByName[emp.nama.toLowerCase()] || 0;
-      const remaining = quota - used;
-      return { ...emp, quota, used, remaining };
-    });
-}
-
-window.downloadHrdCutiCsv = function() {
-  const rows = getHrdQuotaRows();
-  if (!rows.length) {
-    showToast('Tidak ada data sisa cuti untuk diunduh.', 'info');
-    return;
-  }
-  const headers = ['Nama Karyawan', 'Bagian', 'Divisi', 'Jatah Cuti / Thn', 'Cuti Terpakai', 'Sisa Cuti'];
-  const dataRows = rows.map(r => [r.nama, r.bagian, r.divisi, r.quota, r.used, r.remaining]);
-  triggerCsvDownload(`Sisa_Cuti_Tahunan_HTI_${new Date().toISOString().slice(0, 10)}.csv`, headers, dataRows);
-  showToast(`CSV sisa cuti berhasil diunduh (${rows.length} karyawan).`, 'success');
-};
-
-window.downloadHrdCutiPdf = function() {
-  const rows = getHrdQuotaRows();
-  if (!rows.length) {
-    showToast('Tidak ada data sisa cuti untuk dicetak ke PDF.', 'info');
-    return;
-  }
-  const bodyRows = rows.map(r => `
-    <tr>
-      <td style="border:1px solid #cbd5e1;padding:6px;font-size:11px;font-weight:600;">${escapeHtml(r.nama)}</td>
-      <td style="border:1px solid #cbd5e1;padding:6px;font-size:11px;">${escapeHtml(r.bagian)} / ${escapeHtml(r.divisi)}</td>
-      <td style="border:1px solid #cbd5e1;padding:6px;font-size:11px;text-align:center;">${escapeHtml(r.quota)} hr</td>
-      <td style="border:1px solid #cbd5e1;padding:6px;font-size:11px;text-align:center;">${escapeHtml(r.used)} hr</td>
-      <td style="border:1px solid #cbd5e1;padding:6px;font-size:11px;text-align:center;font-weight:700;">${escapeHtml(r.remaining)} hr</td>
-    </tr>
-  `).join('');
-
-  openPrintReport(
-    'LAPORAN SISA CUTI TAHUNAN KARYAWAN — PT HOUTECH INDONESIA',
-    `Tahun ${new Date().getFullYear()} • Dicetak pada: ${new Date().toLocaleString('id-ID')}`,
-    `<table style="width:100%;border-collapse:collapse;">
-      <thead>
-        <tr style="background:#f1f5f9;font-size:10px;text-transform:uppercase;">
-          <th style="border:1px solid #cbd5e1;padding:6px;text-align:left;">Nama Karyawan</th>
-          <th style="border:1px solid #cbd5e1;padding:6px;text-align:left;">Bagian / Divisi</th>
-          <th style="border:1px solid #cbd5e1;padding:6px;text-align:center;">Jatah / Thn</th>
-          <th style="border:1px solid #cbd5e1;padding:6px;text-align:center;">Terpakai</th>
-          <th style="border:1px solid #cbd5e1;padding:6px;text-align:center;">Sisa Cuti</th>
-        </tr>
-      </thead>
-      <tbody>${bodyRows}</tbody>
-    </table>`
-  );
-};
-
-// ==================== INIT ====================
-document.addEventListener('DOMContentLoaded', function() {
-  document.getElementById('footerYear').textContent = new Date().getFullYear();
-  leaveRequests = loadLocalRequests();
-  currentUser = loadSession();
-
-  if (currentUser) {
-    showApp();
-  } else {
-    loadEmployees(true);
-  }
-  safeRenderIcons();
-});
-</script>
+        renderFooterLabel();
+        loadSpreadsheetData(false);
+      });
+    })();
+  </script>
 </body>
 </html>
