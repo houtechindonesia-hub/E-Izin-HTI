@@ -1506,38 +1506,36 @@ function renderEditActionButton(req) {
 
 function renderStatusBadge(statusText) {
   const st = String(statusText || 'Menunggu Persetujuan');
-  const low = st.toLowerCase();
-  if (low.includes('setuju')) {
+  if (isApprovedStatus(st)) {
     return `<span class="px-2 py-0.5 rounded-full bg-emerald-50 text-emerald-700 border border-emerald-200 text-xs font-bold">${st}</span>`;
   }
-  if (low.includes('tolak') || low.includes('batal')) {
+  if (isRejectedStatus(st) || isCancelledStatus(st)) {
     return `<span class="px-2 py-0.5 rounded-full bg-rose-50 text-rose-700 border border-rose-200 text-xs font-bold">${st}</span>`;
   }
   return `<span class="px-2 py-0.5 rounded-full bg-amber-50 text-amber-700 border border-amber-200 text-xs font-bold">${st}</span>`;
 }
 
-function renderData() {
-  if (!currentUser) return;
-  const role = currentUser.activeRole || currentUser.hakAkses || currentUser.role || 'Karyawan';
-  const myName = String(currentUser.nama || currentUser.name || '').trim().toLowerCase();
+function updateHrdCounters() {
+  const nonCancelled = requestsList.filter(r => !isCancelledStatus(r.status || r['Status']));
+  const pending = nonCancelled.filter(r => !isFinalProcessed(r));
+  const processed = nonCancelled.filter(r => isFinalProcessed(r));
+  const acc = nonCancelled.filter(r => isApprovedStatus(r.status || r['Status']));
+  const rej = nonCancelled.filter(r => isRejectedStatus(r.status || r['Status']));
 
-  const mine = requestsList.filter(r => String(r.nama || r['Nama Lengkap'] || '').trim().toLowerCase() === myName);
-  const quickBody = document.getElementById('empQuickRecordBody');
-  const quickEmpty = document.getElementById('empQuickRecordEmpty');
-  if (quickBody && quickEmpty) {
-    const top5 = mine.slice(0, 5);
-    quickBody.innerHTML = top5.map(r => `
-      <tr class="border-b border-slate-100 hover:bg-slate-50/70">
-        <td class="py-2 px-2 font-mono text-xs">${r.tiket || r['No Tiket'] || '-'}</td>
-        <td class="py-2 px-2">${r.jenisIzin || r['Jenis Izin'] || '-'}</td>
-        <td class="py-2 px-2 text-xs whitespace-nowrap">${formatDateDisplay(r.tanggalMulai || r['Tgl Mulai'])} s/d ${formatDateDisplay(r.tanggalSelesai || r['Tgl Selesai'])}</td>
-        <td class="py-2 px-2 text-xs">${r.durasi || r['Durasi (Hari)'] || 0} hr</td>
-        <td class="py-2 px-2 text-xs">${renderStatusBadge(r.status || r['Status'])}</td>
-        <td class="py-2 px-2 text-right whitespace-nowrap">${renderEditActionButton(r)}</td>
-      </tr>
-    `).join('');
-    quickEmpty.classList.toggle('hidden', top5.length > 0);
-  }
+  const pBadge = document.getElementById('hrdPendingBadge');
+  const dBadge = document.getElementById('hrdDoneBadge');
+  if (pBadge) pBadge.textContent = String(pending.length);
+  if (dBadge) dBadge.textContent = String(processed.length);
+
+  const sTot = document.getElementById('statTotalIzin');
+  const sAcc = document.getElementById('statAccIzin');
+  const sPen = document.getElementById('statPendingIzin');
+  const sRej = document.getElementById('statRejectIzin');
+  if (sTot) sTot.textContent = String(nonCancelled.length);
+  if (sAcc) sAcc.textContent = String(acc.length);
+  if (sPen) sPen.textContent = String(pending.length);
+  if (sRej) sRej.textContent = String(rej.length);
+}
 
   const usedCuti = mine
     .filter(r => (r.jenisIzin || r['Jenis Izin']) === 'Cuti Tahunan' && String(r.status || r['Status'] || '').toLowerCase().includes('setuju'))
@@ -1678,11 +1676,11 @@ function renderHrdLeaveLog() {
   const q = String(document.getElementById('hrdLogSearch')?.value || '').trim().toLowerCase();
 
   const rows = requestsList.filter(r => {
-    const st = String(r.status || r['Status'] || '').toLowerCase();
-    if (st === 'dibatalkan') return false;
+    const rawSt = r.status || r['Status'] || '';
+    if (isCancelledStatus(rawSt)) return false;
     if (statusFilter === 'DONE_ONLY' && !isFinalProcessed(r)) return false;
-    if (statusFilter === 'Disetujui' && !st.includes('setuju')) return false;
-    if (statusFilter === 'Ditolak' && !st.includes('tolak')) return false;
+    if (statusFilter === 'Disetujui' && !isApprovedStatus(rawSt)) return false;
+    if (statusFilter === 'Ditolak' && !isRejectedStatus(rawSt)) return false;
     if (q && !JSON.stringify(r).toLowerCase().includes(q)) return false;
     return true;
   });
@@ -1693,11 +1691,9 @@ function renderHrdLeaveLog() {
 
   body.innerHTML = rows.map(r => {
     const stText = r.status || r['Status'] || '-';
-    const isAcc = stText.toLowerCase().includes('setuju');
-    const isRej = stText.toLowerCase().includes('tolak');
-    const badgeClass = isAcc
+    const badgeClass = isApprovedStatus(stText)
       ? 'bg-emerald-50 text-emerald-700 border-emerald-200'
-      : isRej
+      : isRejectedStatus(stText)
         ? 'bg-rose-50 text-rose-700 border-rose-200'
         : 'bg-amber-50 text-amber-700 border-amber-200';
     return `
