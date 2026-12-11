@@ -5,111 +5,174 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>e-Izin HTI - Perizinan Karyawan</title>
   <script src="https://cdn.tailwindcss.com"></script>
-  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
   <style>
-    body { font-family: 'Inter', sans-serif; background-color: #f8fafc; color: #1e293b; }
-    .tab-active { border: 1.5px solid #0f172a; background-color: #ffffff; color: #0f172a; font-weight: 600; }
-    .tab-inactive { border: 1.5px solid transparent; color: #64748b; }
-    .tab-inactive:hover { color: #0f172a; background-color: #f1f5f9; }
+    body {
+      font-family: 'Inter', sans-serif;
+      background-color: #f8fafc;
+      color: #0f172a;
+    }
+    .tab-btn-active {
+      border: 1.5px solid #0f172a;
+      background-color: #ffffff;
+      color: #0f172a;
+      font-weight: 600;
+      box-shadow: 0 1px 2px rgba(15, 23, 42, 0.05);
+    }
+    .tab-btn-inactive {
+      border: 1.5px solid transparent;
+      color: #475569;
+      font-weight: 500;
+    }
+    .tab-btn-inactive:hover {
+      background-color: #f1f5f9;
+      color: #0f172a;
+    }
+    .custom-scroll::-webkit-scrollbar {
+      height: 6px;
+      width: 6px;
+    }
+    .custom-scroll::-webkit-scrollbar-thumb {
+      background: #cbd5e1;
+      border-radius: 9999px;
+    }
   </style>
 </head>
-<body class="min-h-screen">
+<body class="min-h-screen antialiased">
 
-  <!-- LOGIN SCREEN -->
-  <div id="loginView" class="min-h-screen flex items-center justify-center p-4">
-    <div class="bg-white w-full max-w-md rounded-2xl shadow-sm border border-slate-200 p-8">
-      <div class="flex items-center gap-3 mb-6">
-        <div class="w-11 h-11 rounded-xl bg-emerald-600 text-white flex items-center justify-center font-bold text-xl">
-          📅
+  <!-- ==================== HALAMAN LOGIN ==================== -->
+  <div id="loginScreen" class="min-h-screen flex items-center justify-center p-4 bg-gradient-to-br from-slate-50 via-emerald-50/30 to-slate-100">
+    <div class="bg-white w-full max-w-md rounded-2xl border border-slate-200 shadow-sm p-7">
+      <div class="flex items-center gap-3.5 mb-6">
+        <div class="w-11 h-11 rounded-xl bg-emerald-600 text-white flex items-center justify-center shadow-xs">
+          <svg class="w-6 h-6" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <rect x="3" y="4" width="18" height="18" rx="3"></rect>
+            <path d="M16 2v4M8 2v4M3 10h18M9 16l2 2 4-4"></path>
+          </svg>
         </div>
         <div>
-          <h1 class="text-xl font-bold text-slate-900">e-Izin HTI</h1>
-          <p class="text-xs text-slate-500">Perizinan Karyawan & Persetujuan Berjenjang</p>
+          <h1 class="text-lg font-extrabold text-slate-900 leading-tight">e-Izin HTI</h1>
+          <p class="text-xs text-slate-500">Perizinan Karyawan &amp; Persetujuan Berjenjang</p>
         </div>
       </div>
 
-      <form id="loginForm" class="space-y-4">
+      <form id="formLogin" class="space-y-4">
         <div>
-          <label class="block text-xs font-semibold text-slate-600 uppercase mb-1">Nama Pengguna</label>
-          <input type="text" id="loginNama" list="userSuggestions" required placeholder="Ketik atau pilih nama..."
-            class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-sm focus:outline-none focus:border-emerald-600">
-          <datalist id="userSuggestions"></datalist>
+          <label class="block text-xs font-semibold text-slate-600 mb-1.5">Nama Karyawan / Pengguna</label>
+          <input type="text" id="loginName" list="employeeDatalist" autocomplete="off" required
+            placeholder="Ketik atau pilih nama dari Data_Login..."
+            class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-sm focus:outline-none focus:border-emerald-600 focus:ring-2 focus:ring-emerald-500/15">
+          <datalist id="employeeDatalist"></datalist>
+          <p id="empLoadHint" class="text-[11px] text-slate-400 mt-1">Memuat daftar nama dari spreadsheet...</p>
         </div>
+
         <div>
-          <label class="block text-xs font-semibold text-slate-600 uppercase mb-1">Password</label>
-          <input type="password" id="loginPass" required placeholder="Masukkan password..."
-            class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-sm focus:outline-none focus:border-emerald-600">
+          <label class="block text-xs font-semibold text-slate-600 mb-1.5">Masuk Sebagai (Mode Akses)</label>
+          <select id="loginRole" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-sm bg-white focus:outline-none focus:border-emerald-600">
+            <option value="Karyawan">Karyawan (Ajukan Izin)</option>
+            <option value="SV">Supervisor (SV)</option>
+            <option value="CSV">Chief Supervisor (CSV)</option>
+            <option value="MGA">Manager / Asst. Manager (MGA)</option>
+            <option value="Admin">HRD (Gerbang Terakhir / Admin)</option>
+          </select>
         </div>
-        <div id="loginError" class="hidden text-xs text-rose-600 bg-rose-50 p-2.5 rounded-lg border border-rose-200"></div>
-        <button type="submit" id="btnLogin"
-          class="w-full py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white font-semibold text-sm transition">
-          Masuk ke Sistem
+
+        <div>
+          <label class="block text-xs font-semibold text-slate-600 mb-1.5">Password</label>
+          <input type="password" id="loginPassword" required placeholder="Masukkan password..."
+            class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-sm focus:outline-none focus:border-emerald-600 focus:ring-2 focus:ring-emerald-500/15">
+        </div>
+
+        <div id="loginAlert" class="hidden p-3 rounded-xl bg-rose-50 border border-rose-200 text-xs text-rose-600 font-medium"></div>
+
+        <button type="submit" id="btnLoginSubmit"
+          class="w-full py-2.5 px-4 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white font-semibold text-sm transition shadow-xs">
+          Masuk
         </button>
       </form>
     </div>
   </div>
 
-  <!-- MAIN APP SCREEN -->
-  <div id="appView" class="hidden max-w-7xl mx-auto px-4 py-5">
-    <!-- TOP NAVBAR -->
-    <header class="bg-white rounded-2xl border border-slate-200 px-5 py-3.5 mb-5 flex flex-wrap items-center justify-between gap-4 shadow-xs">
+  <!-- ==================== APLIKASI UTAMA ==================== -->
+  <div id="mainScreen" class="hidden max-w-[1360px] mx-auto px-4 sm:px-6 py-4">
+
+    <!-- HEADER BAR -->
+    <header class="bg-white rounded-2xl border border-slate-200 px-5 py-3 mb-5 flex flex-wrap items-center justify-between gap-4 shadow-2xs">
       <div class="flex items-center gap-3">
-        <div class="w-10 h-10 rounded-xl bg-emerald-600 text-white flex items-center justify-center font-bold text-lg">
-          📅
+        <div class="w-10 h-10 rounded-xl bg-emerald-600 text-white flex items-center justify-center">
+          <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <rect x="3" y="4" width="18" height="18" rx="3"></rect>
+            <path d="M16 2v4M8 2v4M3 10h18M9 16l2 2 4-4"></path>
+          </svg>
         </div>
         <div>
-          <div class="font-bold text-slate-900 text-base leading-tight">e-Izin HTI</div>
+          <div class="font-extrabold text-slate-900 text-base leading-tight">e-Izin HTI</div>
           <div class="text-xs text-slate-500">Perizinan Karyawan</div>
         </div>
       </div>
 
-      <div class="flex items-center gap-3">
-        <button onclick="loadData()" class="px-3 py-1.5 rounded-full bg-emerald-50 text-emerald-700 border border-emerald-200 text-xs font-medium flex items-center gap-1.5 hover:bg-emerald-100">
-          <span class="w-2 h-2 rounded-full bg-emerald-500"></span> Sinkron ↻
+      <div class="flex flex-wrap items-center gap-2.5">
+        <button onclick="refreshAllData()" id="btnSync"
+          class="px-3.5 py-1.5 rounded-full bg-emerald-50/80 hover:bg-emerald-100 text-emerald-700 border border-emerald-200 text-xs font-semibold flex items-center gap-1.5 transition">
+          <span class="w-2 h-2 rounded-full bg-emerald-500"></span>
+          <span>Sinkron ↻</span>
         </button>
-        <div class="flex items-center gap-2.5 pl-2 border-l border-slate-200">
-          <div id="userAvatar" class="w-8 h-8 rounded-full bg-emerald-100 text-emerald-700 font-bold text-xs flex items-center justify-center">
+
+        <a href="https://docs.google.com/spreadsheets/d/1_YQlQQMOfUVz0VRvzU37WzeyoufkwebC_IYK_YnROuk/edit" target="_blank" rel="noopener"
+          class="px-3.5 py-1.5 rounded-xl bg-white hover:bg-slate-50 text-slate-700 border border-slate-200 text-xs font-semibold flex items-center gap-1.5 transition">
+          <svg class="w-4 h-4 text-emerald-600" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <rect x="3" y="3" width="18" height="18" rx="2"></rect>
+            <path d="M3 9h18M3 15h18M9 3v18"></path>
+          </svg>
+          <span>Spreadsheet</span>
+        </a>
+
+        <div class="flex items-center gap-2.5 pl-2.5 border-l border-slate-200">
+          <div id="hdrAvatar" class="w-8 h-8 rounded-full bg-emerald-100 text-emerald-700 font-bold text-xs flex items-center justify-center">
             U
           </div>
-          <div class="text-left">
-            <div id="userDisplayName" class="text-xs font-bold text-slate-800">-</div>
-            <div id="userDisplayRole" class="text-[11px] font-medium text-emerald-600">-</div>
+          <div class="leading-tight">
+            <div id="hdrName" class="text-xs font-bold text-slate-900">-</div>
+            <div id="hdrRole" class="text-[11px] font-semibold text-emerald-600">-</div>
           </div>
-          <button onclick="logout()" title="Keluar" class="ml-2 p-2 rounded-lg text-rose-500 hover:bg-rose-50 border border-rose-200 text-xs font-semibold">
-            Keluar
+          <button onclick="doLogout()" title="Keluar"
+            class="ml-1.5 p-2 rounded-xl border border-rose-200 bg-rose-50/60 hover:bg-rose-100 text-rose-600 transition">
+            <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+              <path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4M16 17l5-5-5-5M21 12H9"></path>
+            </svg>
           </button>
         </div>
       </div>
     </header>
 
     <!-- NAVIGATION TABS -->
-    <nav id="navTabs" class="flex flex-wrap gap-2 mb-5"></nav>
+    <nav id="tabBar" class="flex flex-wrap items-center gap-2 mb-5"></nav>
 
-    <!-- TAB 1: FORM PENGAJUAN (Karyawan, SV, CSV) -->
-    <section id="secForm" class="hidden bg-white rounded-2xl border border-slate-200 p-6 shadow-xs">
-      <div class="flex flex-wrap items-center justify-between gap-2 mb-5 pb-4 border-b border-slate-100">
+    <!-- ==================== TAB: FORM PENGAJUAN (Karyawan, SV, CSV) ==================== -->
+    <section id="viewForm" class="hidden bg-white rounded-2xl border border-slate-200 p-6 shadow-2xs">
+      <div class="flex flex-wrap items-center justify-between gap-3 pb-4 mb-5 border-b border-slate-100">
         <div>
-          <h2 class="text-lg font-bold text-slate-900">Form Pengajuan Izin / Cuti</h2>
-          <p id="formRouteInfo" class="text-xs text-slate-500 mt-0.5"></p>
+          <h2 class="text-base font-bold text-slate-900">Form Pengajuan Izin &amp; Cuti</h2>
+          <p id="routeBanner" class="text-xs text-slate-500 mt-0.5"></p>
         </div>
-        <div class="px-3.5 py-2 rounded-xl bg-emerald-50 border border-emerald-200 text-xs">
-          Sisa Cuti Tahunan Anda: <strong id="sisaCutiBadge" class="text-emerald-700 text-sm">5</strong> hari
+        <div class="px-3.5 py-2 rounded-xl bg-emerald-50 border border-emerald-200 text-xs text-emerald-800">
+          Sisa Cuti Tahunan: <strong id="badgeMyQuota" class="text-sm font-extrabold">0</strong> hari
         </div>
       </div>
 
-      <form id="izinForm" class="grid grid-cols-1 md:grid-cols-2 gap-4">
+      <form id="formPengajuan" class="grid grid-cols-1 md:grid-cols-2 gap-4">
         <div>
           <label class="block text-xs font-semibold text-slate-600 mb-1">Nama Lengkap</label>
-          <input type="text" id="fNama" readonly class="w-full px-3.5 py-2 rounded-xl bg-slate-100 border border-slate-200 text-sm font-medium">
+          <input type="text" id="inpNama" readonly class="w-full px-3.5 py-2 rounded-xl bg-slate-100 border border-slate-200 text-xs font-semibold text-slate-700">
         </div>
         <div>
           <label class="block text-xs font-semibold text-slate-600 mb-1">Bagian / Divisi</label>
-          <input type="text" id="fDivisi" readonly class="w-full px-3.5 py-2 rounded-xl bg-slate-100 border border-slate-200 text-sm">
+          <input type="text" id="inpBagianDivisi" readonly class="w-full px-3.5 py-2 rounded-xl bg-slate-100 border border-slate-200 text-xs text-slate-700">
         </div>
         <div>
           <label class="block text-xs font-semibold text-slate-600 mb-1">Jenis Izin</label>
-          <select id="fJenis" required class="w-full px-3.5 py-2 rounded-xl border border-slate-300 text-sm focus:border-emerald-600 focus:outline-none">
-            <option value="Cuti Tahunan">Cuti Tahunan (Potong Kuota)</option>
+          <select id="inpJenis" required class="w-full px-3.5 py-2 rounded-xl border border-slate-300 text-xs bg-white focus:outline-none focus:border-emerald-600">
+            <option value="Cuti Tahunan">Cuti Tahunan (Potong Kuota Setelah ACC Final HRD)</option>
             <option value="Izin Sakit">Izin Sakit</option>
             <option value="Izin Keperluan Pribadi">Izin Keperluan Pribadi</option>
             <option value="Izin Datang Terlambat">Izin Datang Terlambat</option>
@@ -118,182 +181,204 @@
           </select>
         </div>
         <div>
-          <label class="block text-xs font-semibold text-slate-600 mb-1">Jam (Khusus Terlambat / Pulang Cepat)</label>
-          <input type="text" id="fJam" placeholder="Contoh: 09:00 atau -" class="w-full px-3.5 py-2 rounded-xl border border-slate-300 text-sm">
+          <label class="block text-xs font-semibold text-slate-600 mb-1">Jam (Opsional / Terlambat / Pulang Cepat)</label>
+          <input type="text" id="inpJam" placeholder="Contoh: 09:00 atau -" class="w-full px-3.5 py-2 rounded-xl border border-slate-300 text-xs focus:outline-none focus:border-emerald-600">
         </div>
         <div>
           <label class="block text-xs font-semibold text-slate-600 mb-1">Tanggal Mulai</label>
-          <input type="date" id="fMulai" required onchange="hitungDurasi()" class="w-full px-3.5 py-2 rounded-xl border border-slate-300 text-sm">
+          <input type="date" id="inpMulai" required onchange="calcDuration()" class="w-full px-3.5 py-2 rounded-xl border border-slate-300 text-xs focus:outline-none focus:border-emerald-600">
         </div>
         <div>
           <label class="block text-xs font-semibold text-slate-600 mb-1">Tanggal Selesai</label>
-          <input type="date" id="fSelesai" required onchange="hitungDurasi()" class="w-full px-3.5 py-2 rounded-xl border border-slate-300 text-sm">
+          <input type="date" id="inpSelesai" required onchange="calcDuration()" class="w-full px-3.5 py-2 rounded-xl border border-slate-300 text-xs focus:outline-none focus:border-emerald-600">
         </div>
         <div>
           <label class="block text-xs font-semibold text-slate-600 mb-1">Durasi (Hari)</label>
-          <input type="number" id="fDurasi" value="1" min="1" required class="w-full px-3.5 py-2 rounded-xl border border-slate-300 text-sm font-semibold">
+          <input type="number" id="inpDurasi" value="1" min="1" required class="w-full px-3.5 py-2 rounded-xl border border-slate-300 text-xs font-bold focus:outline-none focus:border-emerald-600">
         </div>
         <div>
-          <label class="block text-xs font-semibold text-slate-600 mb-1">Alasan / Keterangan</label>
-          <input type="text" id="fAlasan" required placeholder="Tuliskan alasan izin..." class="w-full px-3.5 py-2 rounded-xl border border-slate-300 text-sm">
+          <label class="block text-xs font-semibold text-slate-600 mb-1">Alasan / Keperluan</label>
+          <input type="text" id="inpAlasan" required placeholder="Tuliskan alasan pengajuan izin..." class="w-full px-3.5 py-2 rounded-xl border border-slate-300 text-xs focus:outline-none focus:border-emerald-600">
         </div>
         <div class="md:col-span-2 pt-2">
-          <button type="submit" id="btnSubmitIzin" class="px-6 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white font-semibold text-sm transition">
+          <button type="submit" id="btnKirimIzin"
+            class="px-5 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white font-semibold text-xs transition shadow-2xs">
             Kirim Pengajuan Izin
           </button>
         </div>
       </form>
     </section>
 
-    <!-- TAB 2: RIWAYAT SAYA -->
-    <section id="secRiwayat" class="hidden bg-white rounded-2xl border border-slate-200 p-6 shadow-xs">
-      <h2 class="text-lg font-bold text-slate-900 mb-1">Riwayat Pengajuan Saya</h2>
-      <p class="text-xs text-slate-500 mb-4">Pantau progres persetujuan berjenjang (Atasan Bagian $\rightarrow$ HRD).</p>
-      <div class="overflow-x-auto">
+    <!-- ==================== TAB: RIWAYAT SAYA ==================== -->
+    <section id="viewMyHistory" class="hidden bg-white rounded-2xl border border-slate-200 p-6 shadow-2xs">
+      <div class="mb-4">
+        <h2 class="text-base font-bold text-slate-900">Riwayat Pengajuan Saya</h2>
+        <p class="text-xs text-slate-500">Pantau status persetujuan berjenjang Anda hingga gerbang terakhir HRD.</p>
+      </div>
+      <div class="overflow-x-auto custom-scroll">
         <table class="w-full text-left border-collapse text-xs">
           <thead>
-            <tr class="border-b border-slate-200 text-slate-500 uppercase">
+            <tr class="border-b border-slate-200 text-[11px] font-bold text-slate-500 uppercase">
               <th class="py-3 px-3">Tiket</th>
               <th class="py-3 px-3">Jenis Izin</th>
               <th class="py-3 px-3">Tanggal</th>
               <th class="py-3 px-3">Durasi</th>
               <th class="py-3 px-3">Alasan</th>
-              <th class="py-3 px-3">Progres / Diproses Oleh</th>
+              <th class="py-3 px-3">Diproses Oleh</th>
               <th class="py-3 px-3">Status</th>
-              <th class="py-3 px-3">Aksi</th>
+              <th class="py-3 px-3 text-right">Aksi</th>
             </tr>
           </thead>
-          <tbody id="tbodyRiwayat" class="divide-y divide-slate-100"></tbody>
+          <tbody id="tbodyMyHistory" class="divide-y divide-slate-100"></tbody>
         </table>
       </div>
     </section>
 
-    <!-- TAB 3: PERSETUJUAN GERBANG 1 (SV / CSV / MGA) -->
-    <section id="secApprovalAtasan" class="hidden space-y-4">
-      <div class="bg-white rounded-2xl border border-slate-200 p-6 shadow-xs">
+    <!-- ==================== TAB: PERSETUJUAN ATASAN BAGIAN (SV / CSV / MGA) ==================== -->
+    <section id="viewApprovalLeader" class="hidden space-y-5">
+      <div class="bg-white rounded-2xl border border-slate-200 p-6 shadow-2xs">
         <div class="flex flex-wrap items-center justify-between gap-2 mb-4">
           <div>
-            <h2 class="text-lg font-bold text-slate-900">Persetujuan Atasan Bagian (Gerbang 1)</h2>
-            <p id="atasanScopeDesc" class="text-xs text-slate-500"></p>
+            <h2 class="text-base font-bold text-slate-900">Persetujuan Bagian — Gerbang 1</h2>
+            <p id="leaderDesc" class="text-xs text-slate-500"></p>
           </div>
-          <span id="badgePendingAtasan" class="px-3 py-1 rounded-full bg-amber-100 text-amber-800 text-xs font-bold">0 Menunggu</span>
+          <span id="pillPendingLeader" class="px-3 py-1 rounded-full bg-amber-100 text-amber-800 text-xs font-bold">0 Menunggu</span>
         </div>
 
-        <div class="overflow-x-auto">
+        <div class="overflow-x-auto custom-scroll">
           <table class="w-full text-left border-collapse text-xs">
             <thead>
-              <tr class="border-b border-slate-200 text-slate-500 uppercase">
+              <tr class="border-b border-slate-200 text-[11px] font-bold text-slate-500 uppercase">
                 <th class="py-3 px-3">Tiket</th>
-                <th class="py-3 px-3">Pemohon</th>
+                <th class="py-3 px-3">Nama Pemohon</th>
                 <th class="py-3 px-3">Bagian / Divisi</th>
-                <th class="py-3 px-3">Jenis & Alasan</th>
+                <th class="py-3 px-3">Jenis Izin</th>
                 <th class="py-3 px-3">Tanggal</th>
+                <th class="py-3 px-3">Durasi</th>
+                <th class="py-3 px-3">Alasan</th>
                 <th class="py-3 px-3">Status</th>
                 <th class="py-3 px-3 text-right">Tindakan</th>
               </tr>
             </thead>
-            <tbody id="tbodyApprovalAtasan" class="divide-y divide-slate-100"></tbody>
+            <tbody id="tbodyPendingLeader" class="divide-y divide-slate-100"></tbody>
           </table>
         </div>
       </div>
 
-      <!-- Monitoring Bagian (Sudah diteruskan ke HRD / Final) -->
-      <div class="bg-white rounded-2xl border border-slate-200 p-6 shadow-xs">
-        <h3 class="text-sm font-bold text-slate-800 mb-3">Monitoring Pengajuan Bagian (Diteruskan ke HRD / Selesai)</h3>
-        <div class="overflow-x-auto">
+      <div class="bg-white rounded-2xl border border-slate-200 p-6 shadow-2xs">
+        <div class="mb-3">
+          <h3 class="text-sm font-bold text-slate-900">Riwayat &amp; Monitoring Pengajuan Bagian</h3>
+          <p class="text-xs text-slate-500">Daftar pengajuan bagian Anda yang sudah diteruskan ke HRD maupun yang sudah final.</p>
+        </div>
+        <div class="overflow-x-auto custom-scroll">
           <table class="w-full text-left border-collapse text-xs">
             <thead>
-              <tr class="border-b border-slate-200 text-slate-500 uppercase">
+              <tr class="border-b border-slate-200 text-[11px] font-bold text-slate-500 uppercase">
                 <th class="py-2.5 px-3">Tiket</th>
                 <th class="py-2.5 px-3">Nama</th>
+                <th class="py-2.5 px-3">Bagian / Divisi</th>
                 <th class="py-2.5 px-3">Jenis Izin</th>
                 <th class="py-2.5 px-3">Tanggal</th>
-                <th class="py-2.5 px-3">Jejak ACC</th>
+                <th class="py-2.5 px-3">Diproses Oleh</th>
                 <th class="py-2.5 px-3">Status</th>
               </tr>
             </thead>
-            <tbody id="tbodyMonitoringAtasan" class="divide-y divide-slate-100"></tbody>
+            <tbody id="tbodyMonitorLeader" class="divide-y divide-slate-100"></tbody>
           </table>
         </div>
       </div>
     </section>
 
-    <!-- TAB 4: PERSETUJUAN HRD (GERBANG TERAKHIR) -->
-    <section id="secApprovalHrd" class="hidden bg-white rounded-2xl border border-slate-200 p-6 shadow-xs">
+    <!-- ==================== TAB: PERSETUJUAN HRD (GERBANG TERAKHIR) ==================== -->
+    <section id="viewApprovalHrd" class="hidden bg-white rounded-2xl border border-slate-200 p-6 shadow-2xs">
       <div class="flex flex-wrap items-center justify-between gap-2 mb-4">
         <div>
-          <h2 class="text-lg font-bold text-slate-900">Persetujuan HRD — Gerbang Terakhir (ACC Final)</h2>
-          <p class="text-xs text-slate-500">Daftar pengajuan yang sudah lolos ACC Atasan Bagian (SV / CSV / MGA) dan menunggu pengesahan akhir HRD.</p>
+          <h2 class="text-base font-bold text-slate-900">Persetujuan HRD — Gerbang Terakhir (ACC Final)</h2>
+          <p class="text-xs text-slate-500">Pengajuan di bawah ini sudah di-ACC oleh SV / CSV / MGA bagian dan menunggu pengesahan akhir HRD.</p>
         </div>
-        <span id="badgePendingHrd" class="px-3 py-1 rounded-full bg-amber-100 text-amber-800 text-xs font-bold">0 Menunggu HRD</span>
+        <span id="pillPendingHrd" class="px-3 py-1 rounded-full bg-amber-100 text-amber-800 text-xs font-bold">0 Menunggu HRD</span>
       </div>
 
-      <div class="overflow-x-auto">
+      <div class="overflow-x-auto custom-scroll">
         <table class="w-full text-left border-collapse text-xs">
           <thead>
-            <tr class="border-b border-slate-200 text-slate-500 uppercase">
+            <tr class="border-b border-slate-200 text-[11px] font-bold text-slate-500 uppercase">
               <th class="py-3 px-3">Tiket</th>
               <th class="py-3 px-3">Nama</th>
               <th class="py-3 px-3">Bagian / Divisi</th>
-              <th class="py-3 px-3">Jenis & Alasan</th>
+              <th class="py-3 px-3">Jenis Izin</th>
               <th class="py-3 px-3">Tanggal</th>
-              <th class="py-3 px-3">ACC Tahap 1 (Bagian)</th>
+              <th class="py-3 px-3">Durasi</th>
+              <th class="py-3 px-3">Alasan</th>
+              <th class="py-3 px-3">ACC Tahap 1</th>
               <th class="py-3 px-3 text-right">ACC Final HRD</th>
             </tr>
           </thead>
-          <tbody id="tbodyApprovalHrd" class="divide-y divide-slate-100"></tbody>
+          <tbody id="tbodyPendingHrd" class="divide-y divide-slate-100"></tbody>
         </table>
       </div>
     </section>
 
-    <!-- TAB 5: LIST SUDAH IZIN (SEMUA BAGIAN) -->
-    <section id="secListFinal" class="hidden space-y-4">
-      <div class="grid grid-cols-2 md:grid-cols-4 gap-4">
-        <div class="bg-white p-4 rounded-2xl border border-slate-200">
-          <div class="text-[11px] font-semibold text-slate-400 uppercase">Total Tercatat</div>
-          <div id="statTotal" class="text-2xl font-bold text-slate-900 mt-1">0</div>
+    <!-- ==================== TAB: LIST SUDAH IZIN (SEMUA BAGIAN) ==================== -->
+    <section id="viewListFinal" class="hidden space-y-5">
+      <!-- 4 KARTU STATISTIK -->
+      <div class="grid grid-cols-2 lg:grid-cols-4 gap-4">
+        <div class="bg-white rounded-2xl border border-slate-200 p-4 shadow-2xs">
+          <div class="text-[11px] font-bold text-slate-400 uppercase tracking-wide">Total Tercatat</div>
+          <div id="kpiTotal" class="text-2xl font-extrabold text-slate-900 mt-1">0</div>
         </div>
-        <div class="bg-white p-4 rounded-2xl border border-emerald-200">
-          <div class="text-[11px] font-semibold text-emerald-600 uppercase">Disetujui Final (ACC)</div>
-          <div id="statAcc" class="text-2xl font-bold text-emerald-600 mt-1">0</div>
+        <div class="bg-white rounded-2xl border border-emerald-200 p-4 shadow-2xs">
+          <div class="text-[11px] font-bold text-emerald-600 uppercase tracking-wide">Disetujui (ACC)</div>
+          <div id="kpiApproved" class="text-2xl font-extrabold text-emerald-600 mt-1">0</div>
         </div>
-        <div class="bg-white p-4 rounded-2xl border border-amber-200">
-          <div class="text-[11px] font-semibold text-amber-600 uppercase">Menunggu Proses</div>
-          <div id="statWait" class="text-2xl font-bold text-amber-500 mt-1">0</div>
+        <div class="bg-white rounded-2xl border border-amber-200 p-4 shadow-2xs">
+          <div class="text-[11px] font-bold text-amber-600 uppercase tracking-wide">Menunggu</div>
+          <div id="kpiPending" class="text-2xl font-extrabold text-amber-500 mt-1">0</div>
         </div>
-        <div class="bg-white p-4 rounded-2xl border border-rose-200">
-          <div class="text-[11px] font-semibold text-rose-600 uppercase">Ditolak</div>
-          <div id="statReject" class="text-2xl font-bold text-rose-600 mt-1">0</div>
+        <div class="bg-white rounded-2xl border border-rose-200 p-4 shadow-2xs">
+          <div class="text-[11px] font-bold text-rose-600 uppercase tracking-wide">Ditolak</div>
+          <div id="kpiRejected" class="text-2xl font-extrabold text-rose-600 mt-1">0</div>
         </div>
       </div>
 
-      <div class="bg-white rounded-2xl border border-slate-200 p-6 shadow-xs">
+      <!-- TABEL REKAP -->
+      <div class="bg-white rounded-2xl border border-slate-200 p-6 shadow-2xs">
         <div class="mb-4">
-          <h2 class="text-lg font-bold text-slate-900">List Sudah Izin & Rekap Data Spreadsheet</h2>
-          <p class="text-xs text-slate-500">Pengajuan yang sudah final (Disetujui / Ditolak) muncul di sini (terbaru di atas).</p>
+          <h2 class="text-base font-bold text-slate-900">List Sudah Izin &amp; Rekap Data Spreadsheet</h2>
+          <p class="text-xs text-slate-500">Pengajuan yang sudah disetujui/ditolak muncul di sini (terbaru di atas), siap difilter atau diunduh ke CSV.</p>
         </div>
 
         <div class="flex flex-wrap items-center gap-2.5 mb-4">
-          <button onclick="downloadCSV()" class="px-3.5 py-2 rounded-xl bg-emerald-50 text-emerald-700 border border-emerald-200 text-xs font-semibold hover:bg-emerald-100">
-            📥 Download CSV
+          <button onclick="exportToCSV()"
+            class="px-3.5 py-2 rounded-xl bg-emerald-50 hover:bg-emerald-100 text-emerald-700 border border-emerald-200 text-xs font-semibold flex items-center gap-1.5 transition">
+            <span>📥 Download CSV</span>
           </button>
-          <button id="btnDeleteDb" onclick="hapusDatabase()" class="hidden px-3.5 py-2 rounded-xl bg-rose-50 text-rose-600 border border-rose-200 text-xs font-semibold hover:bg-rose-100">
-            🗑️ Delete Database
+
+          <button id="btnClearDb" onclick="confirmDeleteAll()"
+            class="hidden px-3.5 py-2 rounded-xl bg-rose-50 hover:bg-rose-100 text-rose-600 border border-rose-200 text-xs font-semibold flex items-center gap-1.5 transition">
+            <span>🗑️ Delete Database</span>
           </button>
-          <select id="filterStatusFinal" onchange="renderFinalTable()" class="px-3 py-2 rounded-xl border border-slate-300 text-xs bg-white">
-            <option value="FINAL">Sudah Diproses (ACC & Tolak)</option>
-            <option value="Disetujui">Hanya Disetujui Final</option>
-            <option value="Ditolak">Hanya Ditolak</option>
-            <option value="ALL">Semua Status (Termasuk Menunggu)</option>
+
+          <select id="selFinalFilter" onchange="renderFinalList()"
+            class="px-3.5 py-2 rounded-xl border border-slate-300 text-xs bg-white font-medium focus:outline-none focus:border-emerald-600">
+            <option value="FINAL">Sudah Diproses (ACC &amp; Tolak)</option>
+            <option value="Disetujui">Disetujui Final (ACC)</option>
+            <option value="Ditolak">Ditolak</option>
+            <option value="ALL">Semua Data (Termasuk Menunggu)</option>
           </select>
-          <input type="text" id="searchFinal" onkeyup="renderFinalTable()" placeholder="Cari nama / bagian / jenis..."
-            class="px-3.5 py-2 rounded-xl border border-slate-300 text-xs w-60">
+
+          <input type="text" id="inpFinalSearch" onkeyup="renderFinalList()" placeholder="Cari nama / bagian / jenis..."
+            class="px-3.5 py-2 rounded-xl border border-slate-300 text-xs w-60 focus:outline-none focus:border-emerald-600">
+
+          <button onclick="refreshAllData()" class="px-3 py-2 text-xs font-semibold text-emerald-700 hover:underline">
+            ↻ Refresh
+          </button>
         </div>
 
-        <div class="overflow-x-auto">
+        <div class="overflow-x-auto custom-scroll">
           <table class="w-full text-left border-collapse text-xs">
             <thead>
-              <tr class="border-b border-slate-200 text-slate-500 uppercase">
+              <tr class="border-b border-slate-200 text-[11px] font-bold text-slate-500 uppercase">
                 <th class="py-3 px-3">Tiket</th>
                 <th class="py-3 px-3">Nama</th>
                 <th class="py-3 px-3">Bagian / Divisi</th>
@@ -304,538 +389,662 @@
                 <th class="py-3 px-3">Status</th>
               </tr>
             </thead>
-            <tbody id="tbodyFinal" class="divide-y divide-slate-100"></tbody>
+            <tbody id="tbodyFinalList" class="divide-y divide-slate-100"></tbody>
           </table>
         </div>
       </div>
     </section>
 
-    <!-- TAB 6: SISA CUTI & SETTING TAHUNAN (HRD) -->
-    <section id="secSettingCuti" class="hidden bg-white rounded-2xl border border-slate-200 p-6 shadow-xs">
-      <h2 class="text-lg font-bold text-slate-900 mb-1">Sisa Cuti & Setting Tahunan</h2>
-      <p class="text-xs text-slate-500 mb-5">Kuota cuti hanya terpotong setelah status pengajuan Cuti Tahunan <strong>Disetujui Final oleh HRD</strong>.</p>
+    <!-- ==================== TAB: SISA CUTI & SETTING TAHUNAN (HRD) ==================== -->
+    <section id="viewSettings" class="hidden bg-white rounded-2xl border border-slate-200 p-6 shadow-2xs">
+      <div class="mb-5">
+        <h2 class="text-base font-bold text-slate-900">Sisa Cuti &amp; Setting Tahunan</h2>
+        <p class="text-xs text-slate-500">Kuota Cuti Tahunan otomatis berkurang setelah pengajuan berstatus <strong>Disetujui (ACC Final HRD)</strong>.</p>
+      </div>
 
-      <div class="flex items-end gap-3 mb-6 pb-6 border-b border-slate-100">
+      <div class="flex flex-wrap items-end gap-3 pb-6 mb-6 border-b border-slate-100">
         <div>
-          <label class="block text-xs font-semibold text-slate-600 mb-1">Kuota Cuti Tahunan Default (Hari)</label>
-          <input type="number" id="inputDefaultQuota" min="0" class="px-3.5 py-2 rounded-xl border border-slate-300 text-sm w-40">
+          <label class="block text-xs font-semibold text-slate-600 mb-1">Jatah Cuti Tahunan Default (Hari)</label>
+          <input type="number" id="inpDefaultQuota" min="0" class="px-3.5 py-2 rounded-xl border border-slate-300 text-xs font-bold w-40">
         </div>
-        <button onclick="simpanSettingCuti()" class="px-4 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-semibold">
-          Simpan Setting
+        <button onclick="saveQuotaSettings()"
+          class="px-4 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white font-semibold text-xs transition">
+          Simpan Pengaturan
         </button>
       </div>
 
-      <div class="overflow-x-auto">
+      <div class="overflow-x-auto custom-scroll">
         <table class="w-full text-left border-collapse text-xs">
           <thead>
-            <tr class="border-b border-slate-200 text-slate-500 uppercase">
-              <th class="py-2.5 px-3">Nama</th>
-              <th class="py-2.5 px-3">Bagian</th>
-              <th class="py-2.5 px-3">Jabatan</th>
-              <th class="py-2.5 px-3">Kuota Awal</th>
-              <th class="py-2.5 px-3">Terpakai (ACC HRD)</th>
-              <th class="py-2.5 px-3">Sisa Cuti</th>
+            <tr class="border-b border-slate-200 text-[11px] font-bold text-slate-500 uppercase">
+              <th class="py-3 px-3">Nama</th>
+              <th class="py-3 px-3">Bagian</th>
+              <th class="py-3 px-3">Jabatan</th>
+              <th class="py-3 px-3">Kuota Tahunan</th>
+              <th class="py-3 px-3">Terpakai (ACC HRD)</th>
+              <th class="py-3 px-3">Sisa Cuti</th>
             </tr>
           </thead>
-          <tbody id="tbodyRekapCuti" class="divide-y divide-slate-100"></tbody>
+          <tbody id="tbodyQuotaTable" class="divide-y divide-slate-100"></tbody>
         </table>
       </div>
     </section>
+
   </div>
 
   <script>
+    // URL WEBHOOK APPS SCRIPT MAS JUNA
+    const SCRIPT_URL = 'https://script.google.com/macros/s/AKfycbzpbhbN6S5EBs46LzbJ25bT-OMzKXb9kjLQbL_6K9MLKjgb4MA3XZxwBjNlcDWKtZc0/exec';
+
+    let sessionToken = '';
     let currentUser = null;
-    let allIzin = [];
-    let allUsers = [];
-    let cutiSettings = { defaultAnnualQuota: 5, customQuotas: {} };
-    let activeTab = '';
+    let employeesList = [];
+    let requestsList = [];
+    let appSettings = { defaultAnnualQuota: 5, customQuotas: {} };
+    let currentActiveTab = '';
 
-    // Load daftar nama untuk autocomplete login
-    window.onload = function() {
-      google.script.run.withSuccessHandler(users => {
-        allUsers = users;
-        const dl = document.getElementById('userSuggestions');
-        dl.innerHTML = users.map(u => `<option value="${u.nama}">`).join('');
-      }).getMasterUsers();
-    };
+    // ==================== API HELPER (JSONP GET & IFRAME BRIDGE POST) ====================
+    function apiGet(params) {
+      return new Promise((resolve, reject) => {
+        const cbName = 'eizin_cb_' + Date.now() + '_' + Math.floor(Math.random() * 100000);
+        const query = new URLSearchParams(Object.assign({}, params, { callback: cbName })).toString();
+        const script = document.createElement('script');
+        let done = false;
 
-    // Helper pencocokan Bagian (mendukung multi-bagian dipisah koma)
-    function parseBagian(str) {
-      if (!str) return [];
-      return String(str).split(',').map(s => s.trim().toUpperCase()).filter(Boolean);
+        const timer = setTimeout(() => {
+          if (done) return;
+          done = true;
+          delete window[cbName];
+          script.remove();
+          reject(new Error('Koneksi ke server Apps Script timeout.'));
+        }, 20000);
+
+        window[cbName] = function(data) {
+          if (done) return;
+          done = true;
+          clearTimeout(timer);
+          delete window[cbName];
+          script.remove();
+          if (data && data.ok === false) reject(new Error(data.error || 'Terjadi kesalahan server.'));
+          else resolve(data);
+        };
+
+        script.onerror = function() {
+          if (done) return;
+          done = true;
+          clearTimeout(timer);
+          delete window[cbName];
+          script.remove();
+          reject(new Error('Gagal terhubung ke Webhook Apps Script.'));
+        };
+
+        script.src = SCRIPT_URL + '?' + query;
+        document.body.appendChild(script);
+      });
     }
-    function isSameBagian(b1, b2) {
-      const list1 = parseBagian(b1);
-      const list2 = parseBagian(b2);
-      return list1.some(item => list2.includes(item));
-    }
 
-    // LOGIN
-    document.getElementById('loginForm').addEventListener('submit', function(e) {
-      e.preventDefault();
-      const nama = document.getElementById('loginNama').value;
-      const pass = document.getElementById('loginPass').value;
-      const btn = document.getElementById('btnLogin');
-      const err = document.getElementById('loginError');
+    function apiPost(payloadObj) {
+      return new Promise((resolve, reject) => {
+        const iframeName = 'eizin_frame_' + Date.now() + '_' + Math.floor(Math.random() * 100000);
+        const iframe = document.createElement('iframe');
+        iframe.name = iframeName;
+        iframe.style.display = 'none';
+        document.body.appendChild(iframe);
 
-      btn.disabled = true;
-      btn.textContent = 'Memeriksa...';
-      err.classList.add('hidden');
+        const form = document.createElement('form');
+        form.method = 'POST';
+        form.action = SCRIPT_URL + '?bridge=1';
+        form.target = iframeName;
+        form.style.display = 'none';
 
-      google.script.run.withSuccessHandler(res => {
-        btn.disabled = false;
-        btn.textContent = 'Masuk ke Sistem';
-        if (res.success) {
-          currentUser = res.user;
-          initApp();
-        } else {
-          err.textContent = res.message;
-          err.classList.remove('hidden');
+        const input = document.createElement('input');
+        input.type = 'hidden';
+        input.name = 'payload';
+        input.value = JSON.stringify(payloadObj);
+        form.appendChild(input);
+        document.body.appendChild(form);
+
+        let done = false;
+        const cleanup = () => {
+          window.removeEventListener('message', onMsg);
+          setTimeout(() => { iframe.remove(); form.remove(); }, 200);
+        };
+
+        const timer = setTimeout(() => {
+          if (done) return;
+          done = true;
+          cleanup();
+          reject(new Error('Permintaan POST timeout.'));
+        }, 25000);
+
+        function onMsg(ev) {
+          if (!ev.data || ev.data.channel !== 'eizin-hti-bridge') return;
+          if (done) return;
+          done = true;
+          clearTimeout(timer);
+          cleanup();
+          const res = ev.data.payload;
+          if (res && res.ok === false) reject(new Error(res.error || 'Gagal memproses data.'));
+          else resolve(res);
         }
-      }).loginUser(nama, pass);
+
+        window.addEventListener('message', onMsg);
+        form.submit();
+      });
+    }
+
+    // ==================== INIT & LOGIN ====================
+    window.addEventListener('DOMContentLoaded', () => {
+      loadPublicEmployees();
     });
 
-    function logout() {
+    async function loadPublicEmployees() {
+      const hint = document.getElementById('empLoadHint');
+      try {
+        const res = await apiGet({ action: 'getEmployees' });
+        employeesList = res.employees || [];
+        const dl = document.getElementById('employeeDatalist');
+        dl.innerHTML = employeesList.map(e => `<option value="${e.nama}">${e.bagian} - ${e.jabatan}</option>`).join('');
+        hint.textContent = `${employeesList.length} karyawan dimuat dari Data_Login.`;
+        hint.className = 'text-[11px] text-emerald-600 mt-1';
+      } catch (err) {
+        hint.textContent = 'Ketik nama sesuai kolom NAMA di Data_Login.';
+        hint.className = 'text-[11px] text-amber-600 mt-1';
+      }
+    }
+
+    document.getElementById('formLogin').addEventListener('submit', async (e) => {
+      e.preventDefault();
+      const name = document.getElementById('loginName').value.trim();
+      const role = document.getElementById('loginRole').value;
+      const password = document.getElementById('loginPassword').value;
+      const btn = document.getElementById('btnLoginSubmit');
+      const alertBox = document.getElementById('loginAlert');
+
+      btn.disabled = true;
+      btn.textContent = 'Memverifikasi...';
+      alertBox.classList.add('hidden');
+
+      try {
+        const res = await apiPost({ action: 'login', name, role, password });
+        sessionToken = res.token;
+        currentUser = res.user;
+        enterApp();
+      } catch (err) {
+        alertBox.textContent = err.message;
+        alertBox.classList.remove('hidden');
+      } finally {
+        btn.disabled = false;
+        btn.textContent = 'Masuk';
+      }
+    });
+
+    function doLogout() {
+      sessionToken = '';
       currentUser = null;
-      document.getElementById('appView').classList.add('hidden');
-      document.getElementById('loginView').classList.remove('hidden');
-      document.getElementById('loginPass').value = '';
+      currentActiveTab = '';
+      document.getElementById('mainScreen').classList.add('hidden');
+      document.getElementById('loginScreen').classList.remove('hidden');
+      document.getElementById('loginPassword').value = '';
     }
 
-    function initApp() {
-      document.getElementById('loginView').classList.add('hidden');
-      document.getElementById('appView').classList.remove('hidden');
+    function enterApp() {
+      document.getElementById('loginScreen').classList.add('hidden');
+      document.getElementById('mainScreen').classList.remove('hidden');
 
-      document.getElementById('userDisplayName').textContent = currentUser.nama;
-      document.getElementById('userDisplayRole').textContent = `${currentUser.hakAkses} • ${currentUser.bagian}`;
-      document.getElementById('userAvatar').textContent = currentUser.nama.charAt(0).toUpperCase();
+      const roleLabel = currentUser.role === 'Admin' ? 'HRD' : currentUser.role;
+      document.getElementById('hdrAvatar').textContent = (currentUser.name || 'U').charAt(0).toUpperCase();
+      document.getElementById('hdrName').textContent = currentUser.name;
+      document.getElementById('hdrRole').textContent = `${roleLabel} • ${currentUser.bagian || currentUser.department || '-'}`;
 
-      document.getElementById('fNama').value = currentUser.nama;
-      document.getElementById('fDivisi').value = `${currentUser.bagian} / ${currentUser.divisi}`;
+      document.getElementById('inpNama').value = currentUser.name;
+      document.getElementById('inpBagianDivisi').value = `${currentUser.bagian || '-'} / ${currentUser.devisi || '-'}`;
 
-      const role = currentUser.hakAkses;
-      if (role === 'KARYAWAN') {
-        document.getElementById('formRouteInfo').textContent = 'Alur Persetujuan: Pengajuan Anda $\rightarrow$ ACC SV / CSV / MGA Bagian $\rightarrow$ ACC Final HRD.';
-      } else if (role === 'SV' || role === 'CSV') {
-        document.getElementById('formRouteInfo').textContent = 'Alur Persetujuan Khusus SV/CSV: Pengajuan Anda $\rightarrow$ ACC MGA Bagian $\rightarrow$ ACC Final HRD.';
+      if (currentUser.role === 'Karyawan') {
+        document.getElementById('routeBanner').textContent = 'Alur Persetujuan: Pengajuan Anda → ACC SV / CSV / MGA Bagian → ACC Final HRD.';
+      } else if (currentUser.role === 'SV' || currentUser.role === 'CSV') {
+        document.getElementById('routeBanner').textContent = 'Alur Persetujuan Khusus SV/CSV: Pengajuan Anda → ACC MGA Bagian → ACC Final HRD.';
       }
 
-      if (role === 'HRD') {
-        document.getElementById('btnDeleteDb').classList.remove('hidden');
+      if (currentUser.role === 'Admin') {
+        document.getElementById('btnClearDb').classList.remove('hidden');
       } else {
-        document.getElementById('btnDeleteDb').classList.add('hidden');
+        document.getElementById('btnClearDb').classList.add('hidden');
       }
 
-      loadData();
+      refreshAllData();
     }
 
-    function loadData() {
-      google.script.run.withSuccessHandler(settings => {
-        cutiSettings = settings;
-        google.script.run.withSuccessHandler(data => {
-          allIzin = data;
-          buildTabs();
-          renderAllSections();
-        }).getAllIzinData();
-      }).getCutiSettings();
-    }
-
-    function buildTabs() {
-      const role = currentUser.hakAkses;
-      const nav = document.getElementById('navTabs');
-      const tabs = [];
-
-      // Hitung badge
-      const pendingAtasanCount = getPendingForAtasan().length;
-      const pendingHrdCount = allIzin.filter(x => x.status === 'Menunggu HRD').length;
-      const finalCount = allIzin.filter(x => x.status === 'Disetujui' || x.status === 'Ditolak').length;
-
-      if (role === 'HRD') {
-        tabs.push({ id: 'secApprovalHrd', label: `☑️ Persetujuan HRD`, badge: pendingHrdCount, badgeColor: 'bg-amber-100 text-amber-800' });
-        tabs.push({ id: 'secListFinal', label: `📋 List Sudah Izin (Semua Bagian)`, badge: finalCount, badgeColor: 'bg-emerald-100 text-emerald-800' });
-        tabs.push({ id: 'secSettingCuti', label: `📅 Sisa Cuti & Setting Tahunan` });
-      } else if (role === 'MGA') {
-        // MGA tidak mengajukan lewat aplikasi (langsung Top Management)
-        tabs.push({ id: 'secApprovalAtasan', label: `☑️ Persetujuan Bagian (${currentUser.bagian})`, badge: pendingAtasanCount, badgeColor: 'bg-amber-100 text-amber-800' });
-        tabs.push({ id: 'secListFinal', label: `📋 Rekap Izin Bagian` });
-      } else if (role === 'SV' || role === 'CSV') {
-        tabs.push({ id: 'secApprovalAtasan', label: `☑️ Persetujuan Karyawan (${currentUser.bagian})`, badge: pendingAtasanCount, badgeColor: 'bg-amber-100 text-amber-800' });
-        tabs.push({ id: 'secForm', label: `📝 Ajukan Izin (ACC MGA $\rightarrow$ HRD)` });
-        tabs.push({ id: 'secRiwayat', label: `🕒 Riwayat Saya` });
-      } else {
-        // KARYAWAN
-        tabs.push({ id: 'secForm', label: `📝 Form Pengajuan Izin` });
-        tabs.push({ id: 'secRiwayat', label: `🕒 Riwayat & Status ACC` });
+    async function refreshAllData() {
+      const btn = document.getElementById('btnSync');
+      btn.classList.add('opacity-60');
+      try {
+        const [reqRes, setRes] = await Promise.all([
+          apiGet({ action: 'getRequests', token: sessionToken }),
+          apiGet({ action: 'getSettings', token: sessionToken })
+        ]);
+        requestsList = reqRes.requests || [];
+        appSettings = setRes.settings || { defaultAnnualQuota: 5, customQuotas: {} };
+        buildNavigation();
+        renderAllViews();
+      } catch (err) {
+        alert('Gagal sinkronisasi data: ' + err.message);
+      } finally {
+        btn.classList.remove('opacity-60');
       }
-
-      if (!activeTab || !tabs.some(t => t.id === activeTab)) {
-        activeTab = tabs[0].id;
-      }
-
-      nav.innerHTML = tabs.map(t => {
-        const cls = t.id === activeTab ? 'tab-active' : 'tab-inactive';
-        const badgeHtml = t.badge !== undefined
-          ? `<span class="ml-1.5 px-2 py-0.5 rounded-full text-[11px] font-bold ${t.badgeColor}">${t.badge}</span>`
-          : '';
-        return `<button onclick="switchTab('${t.id}')" class="px-4 py-2 rounded-xl text-xs transition flex items-center ${cls}">${t.label}${badgeHtml}</button>`;
-      }).join('');
-
-      switchTab(activeTab);
     }
 
-    function switchTab(tabId) {
-      activeTab = tabId;
-      ['secForm', 'secRiwayat', 'secApprovalAtasan', 'secApprovalHrd', 'secListFinal', 'secSettingCuti'].forEach(id => {
-        document.getElementById(id).classList.add('hidden');
-      });
-      document.getElementById(tabId).classList.remove('hidden');
-
-      // Update styling tombol tab
-      const buttons = document.getElementById('navTabs').querySelectorAll('button');
-      buttons.forEach(btn => {
-        if (btn.getAttribute('onclick').includes(tabId)) {
-          btn.className = btn.className.replace('tab-inactive', 'tab-active');
-        } else {
-          btn.className = btn.className.replace('tab-active', 'tab-inactive');
-        }
-      });
-    }
-
-    // Filter Antrean Gerbang 1 sesuai Role (SV/CSV vs MGA)
-    function getPendingForAtasan() {
-      const role = currentUser.hakAkses;
-      return allIzin.filter(item => {
-        // Jangan tampilkan pengajuan milik diri sendiri
-        if (item.nama.toLowerCase() === currentUser.nama.toLowerCase()) return false;
-        // Harus satu Bagian
-        if (!isSameBagian(currentUser.bagian, item.bagianPemohon)) return false;
+    // ==================== FILTER ANTREAN GERBANG 1 ====================
+    function getLeaderPendingQueue() {
+      const role = currentUser.role;
+      return requestsList.filter(item => {
+        // Jangan tampilkan pengajuan milik diri sendiri di daftar ACC
+        if (String(item.nama || '').toLowerCase() === String(currentUser.name || '').toLowerCase()) return false;
+        const st = String(item.status || '').toLowerCase();
 
         if (role === 'MGA') {
-          // MGA bisa meng-ACC Karyawan ('Menunggu Atasan') maupun SV/CSV ('Menunggu MGA')
-          return item.status === 'Menunggu Atasan' || item.status === 'Menunggu MGA';
-        } else if (role === 'SV' || role === 'CSV') {
-          // SV & CSV hanya bisa meng-ACC Karyawan ('Menunggu Atasan')
-          return item.status === 'Menunggu Atasan';
+          // MGA menyetujui pengajuan Karyawan ('Menunggu Atasan') maupun SV/CSV ('Menunggu MGA')
+          return st === 'menunggu atasan' || st === 'menunggu mga' || st === 'menunggu persetujuan';
+        }
+        if (role === 'SV' || role === 'CSV') {
+          // SV & CSV hanya menyetujui pengajuan Karyawan ('Menunggu Atasan')
+          return st === 'menunggu atasan' || st === 'menunggu persetujuan';
         }
         return false;
       });
     }
 
-    function renderAllSections() {
-      renderSisaCutiUser();
-      renderRiwayatSaya();
-      renderApprovalAtasan();
-      renderApprovalHrd();
-      renderFinalTable();
-      renderSettingCuti();
+    // ==================== NAVIGASI TAB PER ROLE ====================
+    function buildNavigation() {
+      const role = currentUser.role;
+      const tabBar = document.getElementById('tabBar');
+      const tabs = [];
+
+      const pendingLeaderCount = getLeaderPendingQueue().length;
+      const pendingHrdCount = requestsList.filter(r => String(r.status || '').toLowerCase() === 'menunggu hrd').length;
+      const finalCount = requestsList.filter(r => ['disetujui', 'ditolak'].includes(String(r.status || '').toLowerCase())).length;
+
+      if (role === 'Admin') {
+        // HRD
+        tabs.push({ id: 'viewApprovalHrd', label: '☑️ Persetujuan HRD', count: pendingHrdCount, countClass: 'bg-amber-100 text-amber-800' });
+        tabs.push({ id: 'viewListFinal', label: '📋 List Sudah Izin (Semua Bagian)', count: finalCount, countClass: 'bg-emerald-100 text-emerald-800' });
+        tabs.push({ id: 'viewSettings', label: '📅 Sisa Cuti & Setting Tahunan' });
+      } else if (role === 'MGA') {
+        // MGA tidak mengajukan lewat aplikasi (langsung Top Management)
+        tabs.push({ id: 'viewApprovalLeader', label: `☑️ Persetujuan Bagian (${currentUser.bagian || 'Bagian'})`, count: pendingLeaderCount, countClass: 'bg-amber-100 text-amber-800' });
+        tabs.push({ id: 'viewListFinal', label: '📋 Rekap Izin Bagian', count: finalCount, countClass: 'bg-emerald-100 text-emerald-800' });
+      } else if (role === 'SV' || role === 'CSV') {
+        // SV / CSV bisa ACC Karyawan DAN bisa Ajukan Izin (ke MGA -> HRD)
+        tabs.push({ id: 'viewApprovalLeader', label: `☑️ Persetujuan Karyawan (${currentUser.bagian || 'Bagian'})`, count: pendingLeaderCount, countClass: 'bg-amber-100 text-amber-800' });
+        tabs.push({ id: 'viewForm', label: '📝 Ajukan Izin (MGA → HRD)' });
+        tabs.push({ id: 'viewMyHistory', label: '🕒 Riwayat Saya' });
+      } else {
+        // Karyawan
+        tabs.push({ id: 'viewForm', label: '📝 Form Pengajuan Izin' });
+        tabs.push({ id: 'viewMyHistory', label: '🕒 Riwayat & Status ACC' });
+      }
+
+      if (!currentActiveTab || !tabs.some(t => t.id === currentActiveTab)) {
+        currentActiveTab = tabs[0].id;
+      }
+
+      tabBar.innerHTML = tabs.map(t => {
+        const active = t.id === currentActiveTab;
+        const badge = t.count !== undefined
+          ? `<span class="ml-2 px-2 py-0.5 rounded-full text-[11px] font-bold ${t.countClass}">${t.count}</span>`
+          : '';
+        return `<button onclick="openTab('${t.id}')" class="px-4 py-2 rounded-xl text-xs transition flex items-center ${active ? 'tab-btn-active' : 'tab-btn-inactive'}">${t.label}${badge}</button>`;
+      }).join('');
+
+      openTab(currentActiveTab);
     }
 
-    function getSisaCuti(namaUser) {
-      const kuota = cutiSettings.customQuotas[namaUser] !== undefined
-        ? Number(cutiSettings.customQuotas[namaUser])
-        : Number(cutiSettings.defaultAnnualQuota || 5);
+    function openTab(viewId) {
+      currentActiveTab = viewId;
+      ['viewForm', 'viewMyHistory', 'viewApprovalLeader', 'viewApprovalHrd', 'viewListFinal', 'viewSettings'].forEach(id => {
+        document.getElementById(id).classList.add('hidden');
+      });
+      document.getElementById(viewId).classList.remove('hidden');
 
-      const terpakai = allIzin
-        .filter(x => x.nama.toLowerCase() === namaUser.toLowerCase() && x.jenisIzin === 'Cuti Tahunan' && x.status === 'Disetujui')
-        .reduce((sum, x) => sum + (Number(x.durasi) || 1), 0);
-
-      return { kuota, terpakai, sisa: Math.max(0, kuota - terpakai) };
+      document.querySelectorAll('#tabBar button').forEach(btn => {
+        const isTarget = btn.getAttribute('onclick').includes(viewId);
+        btn.classList.toggle('tab-btn-active', isTarget);
+        btn.classList.toggle('tab-btn-inactive', !isTarget);
+      });
     }
 
-    function renderSisaCutiUser() {
-      const info = getSisaCuti(currentUser.nama);
-      document.getElementById('sisaCutiBadge').textContent = info.sisa;
+    // ==================== RENDER SEMUA TAMPILAN ====================
+    function renderAllViews() {
+      renderMyQuota();
+      renderMyHistory();
+      renderLeaderApproval();
+      renderHrdApproval();
+      renderFinalList();
+      renderQuotaSettings();
     }
 
-    function getStatusBadge(status) {
-      if (status === 'Disetujui') return `<span class="px-2.5 py-1 rounded-full bg-emerald-100 text-emerald-700 font-semibold">Disetujui (Final)</span>`;
-      if (status === 'Menunggu HRD') return `<span class="px-2.5 py-1 rounded-full bg-sky-100 text-sky-700 font-semibold">Menunggu ACC HRD</span>`;
-      if (status === 'Menunggu MGA') return `<span class="px-2.5 py-1 rounded-full bg-purple-100 text-purple-700 font-semibold">Menunggu ACC MGA</span>`;
-      if (status === 'Menunggu Atasan') return `<span class="px-2.5 py-1 rounded-full bg-amber-100 text-amber-700 font-semibold">Menunggu ACC Atasan</span>`;
-      if (status === 'Ditolak') return `<span class="px-2.5 py-1 rounded-full bg-rose-100 text-rose-700 font-semibold">Ditolak</span>`;
-      return `<span class="px-2.5 py-1 rounded-full bg-slate-100 text-slate-600 font-semibold">${status}</span>`;
+    function computeUserQuota(empName) {
+      const custom = appSettings.customQuotas || {};
+      const baseQuota = custom[empName] !== undefined ? Number(custom[empName]) : Number(appSettings.defaultAnnualQuota || 5);
+      const used = requestsList
+        .filter(r =>
+          String(r.nama || '').toLowerCase() === String(empName || '').toLowerCase() &&
+          String(r.jenisIzin || '').toLowerCase() === 'cuti tahunan' &&
+          String(r.status || '').toLowerCase() === 'disetujui'
+        )
+        .reduce((acc, r) => acc + (Number(r.durasi) || 1), 0);
+      return { baseQuota, used, remaining: Math.max(0, baseQuota - used) };
     }
 
-    function renderRiwayatSaya() {
-      const myRows = allIzin.filter(x => x.nama.toLowerCase() === currentUser.nama.toLowerCase());
-      const tbody = document.getElementById('tbodyRiwayat');
-      if (myRows.length === 0) {
-        tbody.innerHTML = `<tr><td colspan="8" class="py-6 text-center text-slate-400">Belum ada riwayat pengajuan izin.</td></tr>`;
+    function renderMyQuota() {
+      const q = computeUserQuota(currentUser.name);
+      document.getElementById('badgeMyQuota').textContent = q.remaining;
+    }
+
+    function statusPill(status) {
+      const s = String(status || '').trim();
+      const low = s.toLowerCase();
+      if (low === 'disetujui') return `<span class="px-2.5 py-1 rounded-full bg-emerald-100 text-emerald-700 font-semibold">Disetujui</span>`;
+      if (low === 'menunggu hrd') return `<span class="px-2.5 py-1 rounded-full bg-sky-100 text-sky-700 font-semibold">Menunggu HRD</span>`;
+      if (low === 'menunggu mga') return `<span class="px-2.5 py-1 rounded-full bg-purple-100 text-purple-700 font-semibold">Menunggu MGA</span>`;
+      if (low === 'menunggu atasan' || low === 'menunggu persetujuan') return `<span class="px-2.5 py-1 rounded-full bg-amber-100 text-amber-700 font-semibold">Menunggu Atasan</span>`;
+      if (low === 'ditolak') return `<span class="px-2.5 py-1 rounded-full bg-rose-100 text-rose-700 font-semibold">Ditolak</span>`;
+      return `<span class="px-2.5 py-1 rounded-full bg-slate-100 text-slate-600 font-semibold">${s || '-'}</span>`;
+    }
+
+    function renderMyHistory() {
+      const mine = requestsList.filter(r => String(r.nama || '').toLowerCase() === String(currentUser.name || '').toLowerCase());
+      const tbody = document.getElementById('tbodyMyHistory');
+      if (mine.length === 0) {
+        tbody.innerHTML = `<tr><td colspan="8" class="py-8 text-center text-slate-400">Belum ada pengajuan izin.</td></tr>`;
         return;
       }
-      tbody.innerHTML = myRows.map(r => {
-        const canCancel = r.status.startsWith('Menunggu');
+      tbody.innerHTML = mine.map(r => {
+        const canCancel = String(r.status || '').toLowerCase().startsWith('menunggu');
         return `
-          <tr class="hover:bg-slate-50">
-            <td class="py-3 px-3 font-mono text-slate-500">${r.tiket}</td>
+          <tr class="hover:bg-slate-50/80">
+            <td class="py-3 px-3 font-mono text-slate-600">${r.tiket}</td>
             <td class="py-3 px-3 font-semibold text-slate-800">${r.jenisIzin}</td>
-            <td class="py-3 px-3">${r.tglMulai} s/d ${r.tglSelesai}</td>
+            <td class="py-3 px-3">${r.tanggalMulai} s/d ${r.tanggalSelesai}</td>
             <td class="py-3 px-3">${r.durasi} hr</td>
-            <td class="py-3 px-3 text-slate-600">${r.alasan}</td>
+            <td class="py-3 px-3 text-slate-600">${r.keterangan || '-'}</td>
             <td class="py-3 px-3 text-slate-600">${r.diprosesOleh || '-'}</td>
-            <td class="py-3 px-3">${getStatusBadge(r.status)}</td>
-            <td class="py-3 px-3">
-              ${canCancel ? `<button onclick="aksiBatal('${r.tiket}')" class="px-2.5 py-1 rounded-lg bg-rose-50 text-rose-600 border border-rose-200 hover:bg-rose-100 font-semibold">Batal</button>` : '-'}
+            <td class="py-3 px-3">${statusPill(r.status)}</td>
+            <td class="py-3 px-3 text-right">
+              ${canCancel ? `<button onclick="cancelMyRequest('${r.tiket}')" class="px-2.5 py-1 rounded-lg bg-rose-50 hover:bg-rose-100 text-rose-600 border border-rose-200 font-semibold">Batalkan</button>` : '-'}
             </td>
           </tr>
         `;
       }).join('');
     }
 
-    function renderApprovalAtasan() {
-      const role = currentUser.hakAkses;
-      if (role !== 'SV' && role !== 'CSV' && role !== 'MGA') return;
+    function renderLeaderApproval() {
+      const role = currentUser.role;
+      if (!['SV', 'CSV', 'MGA'].includes(role)) return;
 
-      document.getElementById('atasanScopeDesc').textContent = role === 'MGA'
-        ? `Menampilkan pengajuan Karyawan dan SV/CSV dari bagian: ${currentUser.bagian}. Setelah Anda ACC, pengajuan diteruskan ke HRD.`
-        : `Menampilkan pengajuan Karyawan dari bagian: ${currentUser.bagian}. Setelah Anda ACC, pengajuan diteruskan ke HRD.`;
+      document.getElementById('leaderDesc').textContent = role === 'MGA'
+        ? `Menampilkan pengajuan Karyawan dan SV/CSV dari bagian ${currentUser.bagian}. Setelah Anda ACC, pengajuan diteruskan ke gerbang terakhir HRD.`
+        : `Menampilkan pengajuan Karyawan dari bagian ${currentUser.bagian}. Setelah Anda ACC, pengajuan diteruskan ke gerbang terakhir HRD.`;
 
-      const pending = getPendingForAtasan();
-      document.getElementById('badgePendingAtasan').textContent = `${pending.length} Menunggu`;
+      const queue = getLeaderPendingQueue();
+      document.getElementById('pillPendingLeader').textContent = `${queue.length} Menunggu`;
 
-      const tbody = document.getElementById('tbodyApprovalAtasan');
-      if (pending.length === 0) {
-        tbody.innerHTML = `<tr><td colspan="7" class="py-6 text-center text-slate-400">Tidak ada pengajuan yang menunggu persetujuan Anda.</td></tr>`;
+      const tbody = document.getElementById('tbodyPendingLeader');
+      if (queue.length === 0) {
+        tbody.innerHTML = `<tr><td colspan="9" class="py-8 text-center text-slate-400">Tidak ada pengajuan menunggu persetujuan Anda.</td></tr>`;
       } else {
-        tbody.innerHTML = pending.map(r => `
-          <tr class="hover:bg-slate-50">
-            <td class="py-3 px-3 font-mono text-slate-500">${r.tiket}</td>
+        tbody.innerHTML = queue.map(r => `
+          <tr class="hover:bg-slate-50/80">
+            <td class="py-3 px-3 font-mono text-slate-600">${r.tiket}</td>
             <td class="py-3 px-3">
               <div class="font-bold text-slate-900">${r.nama}</div>
-              <div class="text-[11px] text-slate-400">${r.rolePemohon}</div>
+              <div class="text-[11px] text-slate-400">${r.requesterRole || r.jabatan || ''}</div>
             </td>
-            <td class="py-3 px-3">${r.bagianPemohon} / ${r.divisi}</td>
-            <td class="py-3 px-3">
-              <div class="font-semibold text-slate-800">${r.jenisIzin} (${r.durasi} hr)</div>
-              <div class="text-slate-500">${r.alasan}</div>
-            </td>
-            <td class="py-3 px-3">${r.tglMulai} s/d ${r.tglSelesai}</td>
-            <td class="py-3 px-3">${getStatusBadge(r.status)}</td>
-            <td class="py-3 px-3 text-right space-x-1.5">
-              <button onclick="aksiApprove('${r.tiket}', 'ACC')" class="px-3 py-1.5 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white font-semibold">ACC $\rightarrow$ HRD</button>
-              <button onclick="aksiApprove('${r.tiket}', 'TOLAK')" class="px-3 py-1.5 rounded-lg bg-rose-50 hover:bg-rose-100 text-rose-600 border border-rose-200 font-semibold">Tolak</button>
+            <td class="py-3 px-3 text-slate-600">${r.bagian} / ${r.devisi}</td>
+            <td class="py-3 px-3 font-medium">${r.jenisIzin}</td>
+            <td class="py-3 px-3">${r.tanggalMulai} s/d ${r.tanggalSelesai}</td>
+            <td class="py-3 px-3">${r.durasi} hr</td>
+            <td class="py-3 px-3 text-slate-600">${r.keterangan || '-'}</td>
+            <td class="py-3 px-3">${statusPill(r.status)}</td>
+            <td class="py-3 px-3 text-right whitespace-nowrap space-x-1">
+              <button onclick="decideTicket('${r.tiket}', 'APPROVE')" class="px-3 py-1.5 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white font-semibold">ACC → HRD</button>
+              <button onclick="decideTicket('${r.tiket}', 'REJECT')" class="px-2.5 py-1.5 rounded-lg bg-rose-50 hover:bg-rose-100 text-rose-600 border border-rose-200 font-semibold">Tolak</button>
             </td>
           </tr>
         `).join('');
       }
 
-      // Monitoring pengajuan satu bagian yang sudah diteruskan ke HRD atau selesai
-      const monitoring = allIzin.filter(r =>
-        isSameBagian(currentUser.bagian, r.bagianPemohon) &&
-        (r.status === 'Menunggu HRD' || r.status === 'Disetujui' || r.status === 'Ditolak')
-      );
-      const tbodyMon = document.getElementById('tbodyMonitoringAtasan');
-      tbodyMon.innerHTML = monitoring.length === 0
-        ? `<tr><td colspan="6" class="py-4 text-center text-slate-400">Belum ada riwayat bagian.</td></tr>`
-        : monitoring.map(r => `
-          <tr>
-            <td class="py-2.5 px-3 font-mono text-slate-500">${r.tiket}</td>
-            <td class="py-2.5 px-3 font-semibold text-slate-800">${r.nama}</td>
+      const monitored = requestsList.filter(r => ['menunggu hrd', 'disetujui', 'ditolak'].includes(String(r.status || '').toLowerCase()));
+      const tbodyMon = document.getElementById('tbodyMonitorLeader');
+      tbodyMon.innerHTML = monitored.length === 0
+        ? `<tr><td colspan="7" class="py-6 text-center text-slate-400">Belum ada data pengajuan bagian yang diproses.</td></tr>`
+        : monitored.map(r => `
+          <tr class="hover:bg-slate-50/80">
+            <td class="py-2.5 px-3 font-mono text-slate-600">${r.tiket}</td>
+            <td class="py-2.5 px-3 font-bold text-slate-900">${r.nama}</td>
+            <td class="py-2.5 px-3 text-slate-600">${r.bagian} / ${r.devisi}</td>
             <td class="py-2.5 px-3">${r.jenisIzin}</td>
-            <td class="py-2.5 px-3">${r.tglMulai} s/d ${r.tglSelesai}</td>
-            <td class="py-2.5 px-3 text-slate-600">${r.diprosesOleh}</td>
-            <td class="py-2.5 px-3">${getStatusBadge(r.status)}</td>
+            <td class="py-2.5 px-3">${r.tanggalMulai} s/d ${r.tanggalSelesai}</td>
+            <td class="py-2.5 px-3 text-slate-600">${r.diprosesOleh || '-'}</td>
+            <td class="py-2.5 px-3">${statusPill(r.status)}</td>
           </tr>
         `).join('');
     }
 
-    function renderApprovalHrd() {
-      if (currentUser.hakAkses !== 'HRD') return;
-      const pendingHrd = allIzin.filter(r => r.status === 'Menunggu HRD');
-      document.getElementById('badgePendingHrd').textContent = `${pendingHrd.length} Menunggu HRD`;
+    function renderHrdApproval() {
+      if (currentUser.role !== 'Admin') return;
+      const pendingHrd = requestsList.filter(r => String(r.status || '').toLowerCase() === 'menunggu hrd');
+      document.getElementById('pillPendingHrd').textContent = `${pendingHrd.length} Menunggu HRD`;
 
-      const tbody = document.getElementById('tbodyApprovalHrd');
+      const tbody = document.getElementById('tbodyPendingHrd');
       if (pendingHrd.length === 0) {
-        tbody.innerHTML = `<tr><td colspan="7" class="py-6 text-center text-slate-400">Tidak ada antrean persetujuan akhir HRD saat ini.</td></tr>`;
+        tbody.innerHTML = `<tr><td colspan="9" class="py-8 text-center text-slate-400">Tidak ada pengajuan menunggu ACC Final HRD.</td></tr>`;
         return;
       }
 
       tbody.innerHTML = pendingHrd.map(r => `
-        <tr class="hover:bg-slate-50">
-          <td class="py-3 px-3 font-mono text-slate-500">${r.tiket}</td>
+        <tr class="hover:bg-slate-50/80">
+          <td class="py-3 px-3 font-mono text-slate-600">${r.tiket}</td>
           <td class="py-3 px-3 font-bold text-slate-900">${r.nama}</td>
-          <td class="py-3 px-3">${r.bagianPemohon} / ${r.divisi}</td>
+          <td class="py-3 px-3 text-slate-600">${r.bagian} / ${r.devisi}</td>
+          <td class="py-3 px-3 font-medium">${r.jenisIzin}</td>
+          <td class="py-3 px-3">${r.tanggalMulai} s/d ${r.tanggalSelesai}</td>
+          <td class="py-3 px-3">${r.durasi} hr</td>
+          <td class="py-3 px-3 text-slate-600">${r.keterangan || '-'}</td>
           <td class="py-3 px-3">
-            <div class="font-semibold text-slate-800">${r.jenisIzin} (${r.durasi} hr)</div>
-            <div class="text-slate-500">${r.alasan}</div>
+            <span class="px-2.5 py-1 rounded-lg bg-emerald-50 text-emerald-700 border border-emerald-200 font-medium">✓ ${r.diprosesOleh || '-'}</span>
           </td>
-          <td class="py-3 px-3">${r.tglMulai} s/d ${r.tglSelesai}</td>
-          <td class="py-3 px-3">
-            <span class="px-2.5 py-1 rounded-lg bg-emerald-50 text-emerald-700 border border-emerald-200 font-medium">✓ ${r.diprosesOleh}</span>
-          </td>
-          <td class="py-3 px-3 text-right space-x-1.5">
-            <button onclick="aksiApprove('${r.tiket}', 'ACC')" class="px-3.5 py-1.5 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white font-semibold">ACC Final</button>
-            <button onclick="aksiApprove('${r.tiket}', 'TOLAK')" class="px-3 py-1.5 rounded-lg bg-rose-50 hover:bg-rose-100 text-rose-600 border border-rose-200 font-semibold">Tolak</button>
+          <td class="py-3 px-3 text-right whitespace-nowrap space-x-1">
+            <button onclick="decideTicket('${r.tiket}', 'APPROVE')" class="px-3.5 py-1.5 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white font-semibold">ACC Final</button>
+            <button onclick="decideTicket('${r.tiket}', 'REJECT')" class="px-2.5 py-1.5 rounded-lg bg-rose-50 hover:bg-rose-100 text-rose-600 border border-rose-200 font-semibold">Tolak</button>
           </td>
         </tr>
       `).join('');
     }
 
-    function renderFinalTable() {
-      const role = currentUser.hakAkses;
-      let baseList = allIzin;
-      if (role !== 'HRD') {
-        baseList = allIzin.filter(r => isSameBagian(currentUser.bagian, r.bagianPemohon));
-      }
+    function renderFinalList() {
+      const total = requestsList.length;
+      const approved = requestsList.filter(r => String(r.status || '').toLowerCase() === 'disetujui').length;
+      const pending = requestsList.filter(r => String(r.status || '').toLowerCase().startsWith('menunggu')).length;
+      const rejected = requestsList.filter(r => String(r.status || '').toLowerCase() === 'ditolak').length;
 
-      document.getElementById('statTotal').textContent = baseList.length;
-      document.getElementById('statAcc').textContent = baseList.filter(x => x.status === 'Disetujui').length;
-      document.getElementById('statWait').textContent = baseList.filter(x => x.status.startsWith('Menunggu')).length;
-      document.getElementById('statReject').textContent = baseList.filter(x => x.status === 'Ditolak').length;
+      document.getElementById('kpiTotal').textContent = total;
+      document.getElementById('kpiApproved').textContent = approved;
+      document.getElementById('kpiPending').textContent = pending;
+      document.getElementById('kpiRejected').textContent = rejected;
 
-      const filterMode = document.getElementById('filterStatusFinal').value;
-      const keyword = document.getElementById('searchFinal').value.toLowerCase();
+      const filterVal = document.getElementById('selFinalFilter').value;
+      const keyword = document.getElementById('inpFinalSearch').value.trim().toLowerCase();
 
-      const filtered = baseList.filter(r => {
-        if (filterMode === 'FINAL' && r.status !== 'Disetujui' && r.status !== 'Ditolak') return false;
-        if (filterMode === 'Disetujui' && r.status !== 'Disetujui') return false;
-        if (filterMode === 'Ditolak' && r.status !== 'Ditolak') return false;
+      const filtered = requestsList.filter(r => {
+        const st = String(r.status || '').toLowerCase();
+        if (filterVal === 'FINAL' && st !== 'disetujui' && st !== 'ditolak') return false;
+        if (filterVal === 'Disetujui' && st !== 'disetujui') return false;
+        if (filterVal === 'Ditolak' && st !== 'ditolak') return false;
 
         if (keyword) {
-          const hay = `${r.tiket} ${r.nama} ${r.bagianPemohon} ${r.divisi} ${r.jenisIzin}`.toLowerCase();
+          const hay = `${r.tiket} ${r.nama} ${r.bagian} ${r.devisi} ${r.jenisIzin} ${r.diprosesOleh}`.toLowerCase();
           if (!hay.includes(keyword)) return false;
         }
         return true;
       });
 
-      const tbody = document.getElementById('tbodyFinal');
+      const tbody = document.getElementById('tbodyFinalList');
       if (filtered.length === 0) {
-        tbody.innerHTML = `<tr><td colspan="8" class="py-6 text-center text-slate-400">Tidak ada data yang sesuai filter.</td></tr>`;
+        tbody.innerHTML = `<tr><td colspan="8" class="py-8 text-center text-slate-400">Tidak ada data izin yang sesuai filter.</td></tr>`;
         return;
       }
 
       tbody.innerHTML = filtered.map(r => `
-        <tr class="hover:bg-slate-50">
-          <td class="py-3 px-3 font-mono text-slate-500">${r.tiket}</td>
+        <tr class="hover:bg-slate-50/80">
+          <td class="py-3 px-3 font-mono text-slate-600">${r.tiket}</td>
           <td class="py-3 px-3 font-bold text-slate-900">${r.nama}</td>
-          <td class="py-3 px-3 text-slate-600">${r.bagianPemohon} / ${r.divisi}</td>
+          <td class="py-3 px-3 text-slate-600">${r.bagian} / ${r.devisi}</td>
           <td class="py-3 px-3">${r.jenisIzin}</td>
-          <td class="py-3 px-3">${r.tglMulai} s/d ${r.tglSelesai}</td>
+          <td class="py-3 px-3">${r.tanggalMulai} s/d ${r.tanggalSelesai}</td>
           <td class="py-3 px-3">${r.durasi} hr</td>
           <td class="py-3 px-3 text-slate-600">${r.diprosesOleh || '-'}</td>
-          <td class="py-3 px-3">${getStatusBadge(r.status)}</td>
+          <td class="py-3 px-3">${statusPill(r.status)}</td>
         </tr>
       `).join('');
     }
 
-    function renderSettingCuti() {
-      if (currentUser.hakAkses !== 'HRD') return;
-      document.getElementById('inputDefaultQuota').value = cutiSettings.defaultAnnualQuota || 5;
-      const tbody = document.getElementById('tbodyRekapCuti');
-      tbody.innerHTML = allUsers.map(u => {
-        const info = getSisaCuti(u.nama);
+    function renderQuotaSettings() {
+      if (currentUser.role !== 'Admin') return;
+      document.getElementById('inpDefaultQuota').value = appSettings.defaultAnnualQuota ?? 5;
+      const tbody = document.getElementById('tbodyQuotaTable');
+      tbody.innerHTML = employeesList.map(emp => {
+        const q = computeUserQuota(emp.nama);
         return `
-          <tr>
-            <td class="py-2.5 px-3 font-semibold text-slate-800">${u.nama}</td>
-            <td class="py-2.5 px-3">${u.bagian}</td>
-            <td class="py-2.5 px-3">${u.jabatan}</td>
-            <td class="py-2.5 px-3">${info.kuota} hr</td>
-            <td class="py-2.5 px-3 text-amber-600 font-semibold">${info.terpakai} hr</td>
-            <td class="py-2.5 px-3 text-emerald-700 font-bold">${info.sisa} hr</td>
+          <tr class="hover:bg-slate-50/80">
+            <td class="py-2.5 px-3 font-bold text-slate-900">${emp.nama}</td>
+            <td class="py-2.5 px-3 text-slate-600">${emp.bagian || '-'}</td>
+            <td class="py-2.5 px-3 text-slate-600">${emp.jabatan || '-'}</td>
+            <td class="py-2.5 px-3">${q.baseQuota} hr</td>
+            <td class="py-2.5 px-3 text-amber-600 font-semibold">${q.used} hr</td>
+            <td class="py-2.5 px-3 text-emerald-700 font-bold">${q.remaining} hr</td>
           </tr>
         `;
       }).join('');
     }
 
-    // FORM SUBMIT
-    function hitungDurasi() {
-      const m = document.getElementById('fMulai').value;
-      const s = document.getElementById('fSelesai').value;
-      if (m && s) {
-        const d1 = new Date(m);
-        const d2 = new Date(s);
-        const diff = Math.round((d2 - d1) / (1000 * 60 * 60 * 24)) + 1;
-        document.getElementById('fDurasi').value = diff > 0 ? diff : 1;
+    // ==================== FORM SUBMIT & AKSI ====================
+    function calcDuration() {
+      const start = document.getElementById('inpMulai').value;
+      const end = document.getElementById('inpSelesai').value;
+      if (start && end) {
+        const d1 = new Date(start);
+        const d2 = new Date(end);
+        const days = Math.round((d2 - d1) / (1000 * 60 * 60 * 24)) + 1;
+        document.getElementById('inpDurasi').value = days > 0 ? days : 1;
       }
     }
 
-    document.getElementById('izinForm').addEventListener('submit', function(e) {
+    document.getElementById('formPengajuan').addEventListener('submit', async (e) => {
       e.preventDefault();
-      const btn = document.getElementById('btnSubmitIzin');
+      const btn = document.getElementById('btnKirimIzin');
       btn.disabled = true;
       btn.textContent = 'Mengirim...';
 
-      const payload = {
-        nama: currentUser.nama,
-        nik: currentUser.nama,
-        divisi: currentUser.divisi,
-        jabatan: currentUser.jabatan,
-        hakAkses: currentUser.hakAkses,
-        jenisIzin: document.getElementById('fJenis').value,
-        tglMulai: document.getElementById('fMulai').value,
-        tglSelesai: document.getElementById('fSelesai').value,
-        durasi: document.getElementById('fDurasi').value,
-        jam: document.getElementById('fJam').value || '-',
-        alasan: document.getElementById('fAlasan').value
-      };
-
-      google.script.run.withSuccessHandler(res => {
+      try {
+        const res = await apiPost({
+          action: 'saveRequest',
+          token: sessionToken,
+          fullName: currentUser.name,
+          leaveType: document.getElementById('inpJenis').value,
+          startDate: document.getElementById('inpMulai').value,
+          endDate: document.getElementById('inpSelesai').value,
+          durationDays: Number(document.getElementById('inpDurasi').value) || 1,
+          timeRange: document.getElementById('inpJam').value.trim(),
+          reason: document.getElementById('inpAlasan').value.trim()
+        });
+        alert(res.message || 'Pengajuan izin berhasil dikirim!');
+        document.getElementById('formPengajuan').reset();
+        document.getElementById('inpNama').value = currentUser.name;
+        document.getElementById('inpBagianDivisi').value = `${currentUser.bagian || '-'} / ${currentUser.devisi || '-'}`;
+        currentActiveTab = 'viewMyHistory';
+        await refreshAllData();
+      } catch (err) {
+        alert('Gagal mengirim pengajuan: ' + err.message);
+      } finally {
         btn.disabled = false;
         btn.textContent = 'Kirim Pengajuan Izin';
-        if (res.success) {
-          alert(`Pengajuan berhasil dikirim!\nTiket: ${res.tiket}\nStatus saat ini: ${res.status}`);
-          document.getElementById('izinForm').reset();
-          document.getElementById('fNama').value = currentUser.nama;
-          document.getElementById('fDivisi').value = `${currentUser.bagian} / ${currentUser.divisi}`;
-          activeTab = 'secRiwayat';
-          loadData();
-        } else {
-          alert(res.message);
-        }
-      }).submitIzin(payload);
+      }
     });
 
-    function aksiApprove(tiket, aksi) {
-      const msg = aksi === 'ACC'
-        ? (currentUser.hakAkses === 'HRD' ? 'Setujui FINAL pengajuan ini?' : 'ACC pengajuan ini dan teruskan ke gerbang terakhir HRD?')
-        : 'Tolak pengajuan izin ini?';
-      if (!confirm(msg)) return;
+    async function decideTicket(ticketId, decision) {
+      const isHrd = currentUser.role === 'Admin';
+      const confirmMsg = decision === 'APPROVE'
+        ? (isHrd ? `Setujui FINAL pengajuan ${ticketId}?` : `ACC tahap 1 untuk ${ticketId} dan teruskan ke HRD?`)
+        : `Tolak pengajuan ${ticketId}?`;
+      if (!confirm(confirmMsg)) return;
 
-      google.script.run.withSuccessHandler(res => {
-        if (res.success) {
-          loadData();
-        } else {
-          alert(res.message);
-        }
-      }).prosesPersetujuan(tiket, aksi, currentUser.nama, currentUser.hakAkses, '');
+      try {
+        const res = await apiPost({
+          action: 'decideRequest',
+          token: sessionToken,
+          ticketId: ticketId,
+          decision: decision
+        });
+        alert(res.message || 'Keputusan berhasil disimpan.');
+        await refreshAllData();
+      } catch (err) {
+        alert('Gagal memproses persetujuan: ' + err.message);
+      }
     }
 
-    function aksiBatal(tiket) {
-      if (!confirm('Batalkan pengajuan izin ini?')) return;
-      google.script.run.withSuccessHandler(res => {
-        if (res.success) loadData();
-        else alert(res.message);
-      }).batalkanIzin(tiket, currentUser.nama);
+    async function cancelMyRequest(ticketId) {
+      if (!confirm(`Batalkan pengajuan ${ticketId}?`)) return;
+      try {
+        await apiPost({ action: 'cancelRequest', token: sessionToken, ticketId });
+        await refreshAllData();
+      } catch (err) {
+        alert('Gagal membatalkan: ' + err.message);
+      }
     }
 
-    function simpanSettingCuti() {
-      const val = document.getElementById('inputDefaultQuota').value;
-      google.script.run.withSuccessHandler(() => {
-        alert('Kuota cuti tahunan berhasil diperbarui.');
-        loadData();
-      }).saveCutiSettings(val, cutiSettings.customQuotas);
+    async function saveQuotaSettings() {
+      const val = Number(document.getElementById('inpDefaultQuota').value);
+      try {
+        await apiPost({
+          action: 'saveSettings',
+          token: sessionToken,
+          settings: { defaultAnnualQuota: val }
+        });
+        alert('Pengaturan jatah cuti berhasil disimpan.');
+        await refreshAllData();
+      } catch (err) {
+        alert('Gagal menyimpan pengaturan: ' + err.message);
+      }
     }
 
-    function hapusDatabase() {
-      if (!confirm('PERINGATAN: Semua riwayat izin di spreadsheet akan dihapus permanen. Lanjutkan?')) return;
-      google.script.run.withSuccessHandler(() => {
-        alert('Database izin berhasil dikosongkan.');
-        loadData();
-      }).clearDatabaseIzin();
+    async function confirmDeleteAll() {
+      if (!confirm('PERINGATAN: Seluruh data pengajuan izin di spreadsheet akan dihapus permanen. Lanjutkan?')) return;
+      try {
+        const res = await apiPost({ action: 'deleteAllRequests', token: sessionToken });
+        alert(res.message || 'Database berhasil dikosongkan.');
+        await refreshAllData();
+      } catch (err) {
+        alert('Gagal menghapus database: ' + err.message);
+      }
     }
 
-    function downloadCSV() {
-      const rows = [['Tiket', 'Nama', 'Bagian', 'Divisi', 'Jenis Izin', 'Tgl Mulai', 'Tgl Selesai', 'Durasi', 'Alasan', 'Diproses Oleh', 'Status']];
-      allIzin.forEach(r => {
-        rows.push([r.tiket, r.nama, r.bagianPemohon, r.divisi, r.jenisIzin, r.tglMulai, r.tglSelesai, r.durasi, r.alasan, r.diprosesOleh, r.status]);
+    function exportToCSV() {
+      const headers = ['Tiket', 'Nama', 'Bagian', 'Divisi', 'Jenis Izin', 'Tgl Mulai', 'Tgl Selesai', 'Durasi', 'Alasan', 'Diproses Oleh', 'Status'];
+      const rows = [headers];
+      requestsList.forEach(r => {
+        rows.push([
+          r.tiket, r.nama, r.bagian, r.devisi, r.jenisIzin,
+          r.tanggalMulai, r.tanggalSelesai, r.durasi, r.keterangan, r.diprosesOleh, r.status
+        ]);
       });
-      const csvContent = 'data:text/csv;charset=utf-8,' + rows.map(e => e.map(v => `"${String(v || '').replace(/"/g, '""')}"`).join(',')).join('\n');
-      const link = document.createElement('a');
-      link.setAttribute('href', encodeURI(csvContent));
-      link.setAttribute('download', `Rekap_eIzin_HTI_${new Date().toISOString().slice(0,10)}.csv`);
-      document.body.appendChild(link);
-      link.click();
-      document.body.removeChild(link);
+      const csv = 'data:text/csv;charset=utf-8,' + rows.map(row => row.map(v => `"${String(v || '').replace(/"/g, '""')}"`).join(',')).join('\n');
+      const a = document.createElement('a');
+      a.href = encodeURI(csv);
+      a.download = `List_Sudah_Izin_HTI_${new Date().toISOString().slice(0, 10)}.csv`;
+      document.body.appendChild(a);
+      a.click();
+      a.remove();
     }
   </script>
 </body>
