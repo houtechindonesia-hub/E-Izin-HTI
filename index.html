@@ -25,10 +25,10 @@
 </head>
 <body class="min-h-screen bg-slate-50 text-slate-800">
 
-<!-- ==================== LOGIN & BUAT AKUN SCREEN ==================== -->
+<!-- ==================== LOGIN SCREEN ==================== -->
 <div id="loginScreen" class="min-h-screen flex items-center justify-center p-4 bg-gradient-to-br from-[#e6f5f2] via-white to-emerald-50">
   <div class="w-full max-w-md bg-white rounded-2xl shadow-xl border border-slate-200 p-6 sm:p-8 relative">
-    <div class="text-center mb-5">
+    <div class="text-center mb-6">
       <div class="w-14 h-14 mx-auto rounded-2xl bg-[#00856F] flex items-center justify-center mb-3 shadow-lg">
         <i data-lucide="calendar-check" class="w-7 h-7 text-white"></i>
       </div>
@@ -39,23 +39,15 @@
       </button>
     </div>
 
-    <!-- SWITCH MODE: LOGIN / BUAT AKUN -->
     <div class="flex items-center gap-2 my-4">
       <div class="flex-1 h-px bg-slate-200"></div>
-      <div class="inline-flex bg-slate-100 p-1 rounded-xl border border-slate-200">
-        <button type="button" id="tabBtnLogin" onclick="switchAuthMode('login')" class="px-3.5 py-1.5 rounded-lg text-xs font-bold bg-[#00856F] text-white transition-all">
-          Login
-        </button>
-        <button type="button" id="tabBtnRegister" onclick="switchAuthMode('register')" class="px-3.5 py-1.5 rounded-lg text-xs font-bold text-slate-600 hover:text-slate-900 transition-all">
-          Buat Akun
-        </button>
-      </div>
+      <span class="text-[11px] text-slate-400 font-semibold">Login Manual (Data Spreadsheet)</span>
       <div class="flex-1 h-px bg-slate-200"></div>
     </div>
 
-    <!-- FORM LOGIN -->
-    <form id="loginForm" onsubmit="event.preventDefault(); manualLogin();" class="space-y-3">
+    <form onsubmit="event.preventDefault(); manualLogin();" class="space-y-3">
       <div class="grid grid-cols-2 gap-3">
+        <!-- PILIHAN ROLE -->
         <div class="col-span-2">
           <label class="block text-xs font-bold text-slate-700 mb-1.5">Masuk Sebagai (Role)</label>
           <div id="loginRoleSelector" class="grid grid-cols-5 gap-1 bg-slate-100 p-1 rounded-xl border border-slate-200">
@@ -78,9 +70,9 @@
             id="loginName"
             required
             autocomplete="off"
-            onfocus="handleNameFocus('login')"
-            oninput="handleNameInput('login', this.value)"
-            onkeydown="handleNameKeydown(event, 'login')"
+            onfocus="handleNameFocus()"
+            oninput="handleNameInput(this.value)"
+            onkeydown="handleNameKeydown(event)"
             class="w-full px-3 py-2 rounded-xl border border-slate-300 text-sm focus:outline-none focus:border-[#00856F]"
             placeholder="Ketik atau pilih nama lengkap..."
           />
@@ -91,7 +83,7 @@
           </div>
         </div>
 
-        <!-- KOLOM PASSWORD LOGIN + TOMBOL LIHAT PASSWORD -->
+        <!-- KOLOM PASSWORD + LIHAT PASSWORD -->
         <div class="col-span-2">
           <label class="block text-xs font-bold text-slate-700 mb-1">Password</label>
           <div class="relative">
@@ -121,93 +113,14 @@
         <button type="submit" id="btnLogin" class="w-full py-3 rounded-xl bg-[#00856F] hover:bg-[#006b58] text-white font-bold text-sm shadow-md transition-colors">
           Login Sekarang
         </button>
-        <button type="button" id="btnCancel" onclick="cancelAuthAction()" class="w-full py-3 rounded-xl bg-rose-50 border border-rose-200 text-rose-600 hover:bg-rose-100 font-bold text-sm shadow-sm transition-colors hidden">
+        <button type="button" id="btnCancel" onclick="cancelLogin()" class="w-full py-3 rounded-xl bg-rose-50 border border-rose-200 text-rose-600 hover:bg-rose-100 font-bold text-sm shadow-sm transition-colors hidden">
           Batalkan Login
         </button>
       </div>
     </form>
 
-    <!-- FORM BUAT AKUN -->
-    <form id="registerForm" onsubmit="event.preventDefault(); registerAccount();" class="space-y-3 hidden">
-      <div class="rounded-xl bg-emerald-50 border border-emerald-200 px-3 py-2.5 text-[11px] text-emerald-900">
-        Setiap karyawan wajib membuat akun terlebih dahulu dengan memilih nama sesuai sheet dan membuat password pribadi (minimal 6 karakter).
-      </div>
-
-      <div class="relative" id="regNameAutocompleteContainer">
-        <label class="block text-xs font-bold text-slate-700 mb-1">Nama Lengkap (Sesuai Sheet)</label>
-        <input
-          id="regName"
-          required
-          autocomplete="off"
-          onfocus="handleNameFocus('register')"
-          oninput="handleNameInput('register', this.value)"
-          onkeydown="handleNameKeydown(event, 'register')"
-          class="w-full px-3 py-2 rounded-xl border border-slate-300 text-sm focus:outline-none focus:border-[#00856F]"
-          placeholder="Ketik atau pilih nama lengkap..."
-        />
-        <ul id="regNameSuggestions" class="hidden absolute z-30 left-0 right-0 mt-1 bg-white border border-slate-200 rounded-xl shadow-xl max-h-52 overflow-y-auto"></ul>
-      </div>
-
-      <div>
-        <label class="block text-xs font-bold text-slate-700 mb-1">Password Baru</label>
-        <div class="relative">
-          <input
-            id="regPassword"
-            type="password"
-            required
-            minlength="6"
-            autocomplete="new-password"
-            class="w-full pl-3 pr-10 py-2 rounded-xl border border-slate-300 text-sm focus:outline-none focus:border-[#00856F]"
-            placeholder="Minimal 6 karakter..."
-          />
-          <button
-            type="button"
-            onclick="togglePasswordVisibility('regPassword', 'iconRegPassword')"
-            aria-label="Lihat atau sembunyikan password baru"
-            class="absolute inset-y-0 right-0 px-3 flex items-center text-slate-400 hover:text-slate-700"
-          >
-            <i id="iconRegPassword" data-lucide="eye" class="w-4 h-4"></i>
-          </button>
-        </div>
-      </div>
-
-      <div>
-        <label class="block text-xs font-bold text-slate-700 mb-1">Ulangi Password Baru</label>
-        <div class="relative">
-          <input
-            id="regPasswordConfirm"
-            type="password"
-            required
-            minlength="6"
-            autocomplete="new-password"
-            class="w-full pl-3 pr-10 py-2 rounded-xl border border-slate-300 text-sm focus:outline-none focus:border-[#00856F]"
-            placeholder="Ketik ulang password baru..."
-          />
-          <button
-            type="button"
-            onclick="togglePasswordVisibility('regPasswordConfirm', 'iconRegPasswordConfirm')"
-            aria-label="Lihat atau sembunyikan konfirmasi password"
-            class="absolute inset-y-0 right-0 px-3 flex items-center text-slate-400 hover:text-slate-700"
-          >
-            <i id="iconRegPasswordConfirm" data-lucide="eye" class="w-4 h-4"></i>
-          </button>
-        </div>
-      </div>
-
-      <div id="registerFeedback" class="hidden text-xs rounded-xl px-3 py-2 border"></div>
-
-      <div class="pt-2 flex flex-col gap-2">
-        <button type="submit" id="btnRegister" class="w-full py-3 rounded-xl bg-[#00856F] hover:bg-[#006b58] text-white font-bold text-sm shadow-md transition-colors">
-          Buat Akun Sekarang
-        </button>
-        <button type="button" id="btnCancelRegister" onclick="cancelAuthAction()" class="w-full py-3 rounded-xl bg-rose-50 border border-rose-200 text-rose-600 hover:bg-rose-100 font-bold text-sm shadow-sm transition-colors hidden">
-          Batalkan Proses
-        </button>
-      </div>
-    </form>
-
     <div class="mt-4 pt-3 border-t border-slate-100 flex items-center justify-between text-[11px] text-slate-400">
-      <span id="footerSheetLabel">Spreadsheet: houtech karyawan</span>
+      <span>Spreadsheet: houtech karyawan</span>
       <button type="button" onclick="openSpreadsheetConfigModal()" class="text-[#00856F] font-semibold hover:underline">Pengaturan URL</button>
     </div>
   </div>
@@ -656,7 +569,7 @@ let currentUser = null;
 let authToken = '';
 let activeController = null;
 let isCancelledByUser = false;
-let suggestionIndex = { login: -1, register: -1 };
+let suggestionIndex = -1;
 let deferredInstallPrompt = null;
 
 function getWebAppUrl() {
@@ -699,7 +612,6 @@ function togglePasswordVisibility(inputId, iconId) {
     } else {
       iconEl.setAttribute('data-lucide', nextIconName);
     }
-
     if (typeof lucide !== 'undefined' && typeof lucide.createIcons === 'function') {
       lucide.createIcons();
     }
@@ -812,7 +724,7 @@ async function postRequest(payload, timeoutMs = 15000) {
     }
     return json;
   } catch (err) {
-    if (isCancelledByUser) throw new Error('Proses dibatalkan.');
+    if (isCancelledByUser) throw new Error('Login dibatalkan.');
     if (err && err.name === 'AbortError') throw new Error('Waktu tunggu habis (timeout) saat menghubungi spreadsheet.');
     throw err;
   } finally {
@@ -821,30 +733,9 @@ async function postRequest(payload, timeoutMs = 15000) {
   }
 }
 
-function cancelAuthAction() {
+function cancelLogin() {
   isCancelledByUser = true;
   if (activeController) activeController.abort();
-}
-
-function switchAuthMode(mode) {
-  const isReg = mode === 'register';
-  document.getElementById('loginForm')?.classList.toggle('hidden', isReg);
-  document.getElementById('registerForm')?.classList.toggle('hidden', !isReg);
-
-  const btnLogin = document.getElementById('tabBtnLogin');
-  const btnReg = document.getElementById('tabBtnRegister');
-  if (btnLogin) {
-    btnLogin.className = isReg
-      ? 'px-3.5 py-1.5 rounded-lg text-xs font-bold text-slate-600 hover:text-slate-900 transition-all'
-      : 'px-3.5 py-1.5 rounded-lg text-xs font-bold bg-[#00856F] text-white transition-all';
-  }
-  if (btnReg) {
-    btnReg.className = isReg
-      ? 'px-3.5 py-1.5 rounded-lg text-xs font-bold bg-[#00856F] text-white transition-all'
-      : 'px-3.5 py-1.5 rounded-lg text-xs font-bold text-slate-600 hover:text-slate-900 transition-all';
-  }
-  setFeedback('loginFeedback', '');
-  setFeedback('registerFeedback', '');
 }
 
 function selectLoginRole(role) {
@@ -856,6 +747,24 @@ function selectLoginRole(role) {
       ? 'role-opt-btn py-2 px-1.5 rounded-lg text-xs font-bold bg-[#00856F] text-white shadow-xs transition-all'
       : 'role-opt-btn py-2 px-1.5 rounded-lg text-xs font-bold text-slate-600 hover:bg-white/70 transition-all';
   });
+}
+
+function mapSheetRoleToUiRole(hakAkses) {
+  const r = String(hakAkses || '').trim().toUpperCase();
+  if (r === 'HRD' || r === 'ADMIN') return 'Admin';
+  if (r === 'SV') return 'SV';
+  if (r === 'CSV') return 'CSV';
+  if (r === 'MGA') return 'MGA';
+  return 'Karyawan';
+}
+
+function applyMatchedEmployeeRole(namaDipilih) {
+  const target = String(namaDipilih || '').trim().toLowerCase();
+  if (!target) return;
+  const found = employeesList.find(e => String(e.nama || e.NAMA || '').trim().toLowerCase() === target);
+  if (found && found.hakAkses) {
+    selectLoginRole(mapSheetRoleToUiRole(found.hakAkses));
+  }
 }
 
 async function loadEmployees(force = false) {
@@ -877,69 +786,79 @@ async function loadEmployees(force = false) {
   }
 }
 
-function getFilteredNames(query) {
+function getFilteredEmployees(query) {
   const q = String(query || '').trim().toLowerCase();
   return employeesList
-    .map(e => (typeof e === 'string' ? e : (e.nama || e.NAMA || '')))
-    .filter(Boolean)
-    .filter(n => !q || n.toLowerCase().includes(q))
-    .slice(0, 20);
+    .filter(e => {
+      const nama = typeof e === 'string' ? e : (e.nama || e.NAMA || '');
+      return nama && (!q || nama.toLowerCase().includes(q));
+    })
+    .slice(0, 25);
 }
 
-function renderSuggestions(mode, query) {
-  const isReg = mode === 'register';
-  const listEl = document.getElementById(isReg ? 'regNameSuggestions' : 'nameSuggestions');
-  const inputEl = document.getElementById(isReg ? 'regName' : 'loginName');
+function renderSuggestions(query) {
+  const listEl = document.getElementById('nameSuggestions');
+  const inputEl = document.getElementById('loginName');
   if (!listEl || !inputEl) return;
 
-  const matches = getFilteredNames(query);
-  suggestionIndex[mode] = -1;
+  const matches = getFilteredEmployees(query);
+  suggestionIndex = -1;
   if (!matches.length) {
     listEl.classList.add('hidden');
     listEl.innerHTML = '';
     return;
   }
 
-  listEl.innerHTML = matches.map((name, idx) => {
-    const safe = name.replace(/"/g, '&quot;');
-    return `<li data-idx="${idx}" data-name="${safe}" class="px-3 py-2 text-xs text-slate-700 hover:bg-emerald-50 cursor-pointer border-b border-slate-100 last:border-b-0">${name}</li>`;
+  listEl.innerHTML = matches.map((emp, idx) => {
+    const nama = typeof emp === 'string' ? emp : (emp.nama || emp.NAMA || '');
+    const info = typeof emp === 'string' ? '' : [emp.bagian, emp.hakAkses].filter(Boolean).join(' • ');
+    const safe = nama.replace(/"/g, '&quot;');
+    return `<li data-idx="${idx}" data-name="${safe}" class="px-3 py-2 text-xs text-slate-700 hover:bg-emerald-50 cursor-pointer border-b border-slate-100 last:border-b-0 flex items-center justify-between gap-2">
+      <span class="font-semibold">${nama}</span>
+      ${info ? `<span class="text-[10px] text-slate-400 shrink-0">${info}</span>` : ''}
+    </li>`;
   }).join('');
 
   listEl.querySelectorAll('li').forEach(li => {
     li.addEventListener('mousedown', (e) => {
       e.preventDefault();
-      inputEl.value = li.getAttribute('data-name') || '';
+      const chosenName = li.getAttribute('data-name') || '';
+      inputEl.value = chosenName;
+      applyMatchedEmployeeRole(chosenName);
       listEl.classList.add('hidden');
     });
   });
   listEl.classList.remove('hidden');
 }
 
-function handleNameFocus(mode) {
-  const inputEl = document.getElementById(mode === 'register' ? 'regName' : 'loginName');
-  renderSuggestions(mode, inputEl ? inputEl.value : '');
+function handleNameFocus() {
+  const inputEl = document.getElementById('loginName');
+  renderSuggestions(inputEl ? inputEl.value : '');
 }
 
-function handleNameInput(mode, val) {
-  renderSuggestions(mode, val);
+function handleNameInput(val) {
+  renderSuggestions(val);
+  applyMatchedEmployeeRole(val);
 }
 
-function handleNameKeydown(e, mode) {
-  const listEl = document.getElementById(mode === 'register' ? 'regNameSuggestions' : 'nameSuggestions');
-  const inputEl = document.getElementById(mode === 'register' ? 'regName' : 'loginName');
+function handleNameKeydown(e) {
+  const listEl = document.getElementById('nameSuggestions');
+  const inputEl = document.getElementById('loginName');
   if (!listEl || listEl.classList.contains('hidden')) return;
   const items = Array.from(listEl.querySelectorAll('li'));
   if (!items.length) return;
 
   if (e.key === 'ArrowDown') {
     e.preventDefault();
-    suggestionIndex[mode] = (suggestionIndex[mode] + 1) % items.length;
+    suggestionIndex = (suggestionIndex + 1) % items.length;
   } else if (e.key === 'ArrowUp') {
     e.preventDefault();
-    suggestionIndex[mode] = (suggestionIndex[mode] - 1 + items.length) % items.length;
-  } else if (e.key === 'Enter' && suggestionIndex[mode] >= 0) {
+    suggestionIndex = (suggestionIndex - 1 + items.length) % items.length;
+  } else if (e.key === 'Enter' && suggestionIndex >= 0) {
     e.preventDefault();
-    inputEl.value = items[suggestionIndex[mode]].getAttribute('data-name') || '';
+    const chosenName = items[suggestionIndex].getAttribute('data-name') || '';
+    inputEl.value = chosenName;
+    applyMatchedEmployeeRole(chosenName);
     listEl.classList.add('hidden');
     return;
   } else if (e.key === 'Escape') {
@@ -950,7 +869,7 @@ function handleNameKeydown(e, mode) {
   }
 
   items.forEach((li, idx) => {
-    li.classList.toggle('bg-emerald-50', idx === suggestionIndex[mode]);
+    li.classList.toggle('bg-emerald-50', idx === suggestionIndex);
   });
 }
 
@@ -958,69 +877,7 @@ document.addEventListener('click', (e) => {
   if (!e.target.closest('#nameAutocompleteContainer')) {
     document.getElementById('nameSuggestions')?.classList.add('hidden');
   }
-  if (!e.target.closest('#regNameAutocompleteContainer')) {
-    document.getElementById('regNameSuggestions')?.classList.add('hidden');
-  }
 });
-
-async function registerAccount() {
-  const nameEl = document.getElementById('regName');
-  const passEl = document.getElementById('regPassword');
-  const confEl = document.getElementById('regPasswordConfirm');
-  const btn = document.getElementById('btnRegister');
-  const btnCancel = document.getElementById('btnCancelRegister');
-
-  const nama = String(nameEl ? nameEl.value : '').trim();
-  const password = String(passEl ? passEl.value : '');
-  const confirm = String(confEl ? confEl.value : '');
-
-  setFeedback('registerFeedback', '');
-
-  if (!nama) {
-    setFeedback('registerFeedback', 'Nama lengkap wajib diisi sesuai sheet.', 'error');
-    return;
-  }
-  if (password.length < 6) {
-    setFeedback('registerFeedback', 'Password minimal 6 karakter.', 'error');
-    return;
-  }
-  if (password !== confirm) {
-    setFeedback('registerFeedback', 'Konfirmasi password tidak cocok.', 'error');
-    return;
-  }
-
-  const oldText = btn ? btn.textContent : 'Buat Akun Sekarang';
-  if (btn) {
-    btn.disabled = true;
-    btn.textContent = 'Menyimpan akun...';
-  }
-  btnCancel?.classList.remove('hidden');
-
-  try {
-    const res = await postRequest({ action: 'register', nama, password });
-    setFeedback('registerFeedback', res.message || 'Akun berhasil dibuat. Mengalihkan ke Login...', 'success');
-    if (passEl) passEl.value = '';
-    if (confEl) confEl.value = '';
-
-    const loginName = document.getElementById('loginName');
-    const loginPass = document.getElementById('loginPassword');
-    if (loginName) loginName.value = nama;
-    if (loginPass) loginPass.value = '';
-
-    setTimeout(() => {
-      switchAuthMode('login');
-      loginPass?.focus();
-    }, 900);
-  } catch (err) {
-    setFeedback('registerFeedback', err.message || 'Gagal membuat akun.', 'error');
-  } finally {
-    if (btn) {
-      btn.disabled = false;
-      btn.textContent = oldText;
-    }
-    btnCancel?.classList.add('hidden');
-  }
-}
 
 async function manualLogin() {
   const role = String(document.getElementById('loginRole')?.value || 'Karyawan').trim();
