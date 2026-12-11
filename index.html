@@ -1067,7 +1067,23 @@ function logout() {
   loadEmployees(false);
 }
 
+function refreshCurrentUserFromSpreadsheet() {
+  if (!currentUser || !employeesList.length) return;
+  const myName = String(currentUser.nama || currentUser.name || '').trim().toLowerCase();
+  const latest = employeesList.find(e => String(e.nama || e.NAMA || '').trim().toLowerCase() === myName);
+  if (latest) {
+    currentUser.bagian = latest.bagian || latest.BAGIAN || currentUser.bagian;
+    currentUser.department = currentUser.bagian;
+    currentUser.devisi = latest.devisi || latest.DIVISI || currentUser.devisi;
+    currentUser.divisiDetail = currentUser.devisi;
+    currentUser.jabatan = latest.jabatan || latest.JABATAN || currentUser.jabatan;
+    currentUser.position = currentUser.jabatan;
+    sessionStorage.setItem(STORAGE_USER_KEY, JSON.stringify(currentUser));
+  }
+}
+
 function enterAppScreen() {
+  refreshCurrentUserFromSpreadsheet();
   document.getElementById('loginScreen')?.classList.add('hidden');
   document.getElementById('appScreen')?.classList.remove('hidden');
 
@@ -1275,10 +1291,19 @@ async function syncAllData(force = false) {
   if (!authToken) return;
   setSyncStatus('syncing', 'Sinkron...');
   try {
-    const [reqRes, setRes] = await Promise.all([
-      jsonpRequest({ action: 'getRequests', token: authToken, ts: force ? Date.now() : '' }),
-      jsonpRequest({ action: 'getSettings', token: authToken, ts: force ? Date.now() : '' }).catch(() => ({ ok: true }))
+    const ts = force ? Date.now() : '';
+    const [empRes, reqRes, setRes] = await Promise.all([
+      jsonpRequest({ action: 'getEmployees', ts }).catch(() => null),
+      jsonpRequest({ action: 'getRequests', token: authToken, ts }),
+      jsonpRequest({ action: 'getSettings', token: authToken, ts }).catch(() => ({ ok: true }))
     ]);
+
+    if (empRes) {
+      if (Array.isArray(empRes)) employeesList = empRes;
+      else if (empRes.ok !== false && Array.isArray(empRes.employees)) employeesList = empRes.employees;
+      enterAppScreen();
+    }
+
     if (Array.isArray(reqRes)) {
       requestsList = reqRes;
     } else if (reqRes && reqRes.ok !== false && Array.isArray(reqRes.requests)) {
@@ -1286,6 +1311,7 @@ async function syncAllData(force = false) {
     } else {
       throw new Error((reqRes && reqRes.error) || 'Gagal mengambil data pengajuan.');
     }
+
     if (setRes && typeof setRes.annualLeaveQuota === 'number') {
       annualLeaveQuota = setRes.annualLeaveQuota;
       const qInp = document.getElementById('annualLeaveQuotaInput');
