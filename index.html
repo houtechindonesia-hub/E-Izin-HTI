@@ -178,9 +178,19 @@
       </div>
 
       <div id="empFormTab" class="space-y-4">
-        <div class="bg-white rounded-2xl border border-slate-200 shadow-sm p-5 sm:p-6">
-          <h2 class="text-base font-bold text-slate-900 mb-1">Formulir Pengajuan Izin</h2>
-          <p class="text-xs text-slate-500">Digunakan untuk pengajuan izin pribadi (termasuk apabila Anda memiliki hak akses SV, CSV, MGA, atau HRD).</p>
+        <div id="leaveFormCard" class="bg-white rounded-2xl border border-slate-200 shadow-sm p-5 sm:p-6 transition-all">
+          <div class="flex items-start justify-between gap-2 flex-wrap">
+            <div>
+              <h2 id="leaveFormTitle" class="text-base font-bold text-slate-900 mb-1">Formulir Pengajuan Izin</h2>
+              <p class="text-xs text-slate-500">Digunakan untuk pengajuan izin pribadi (termasuk apabila Anda memiliki hak akses SV, CSV, MGA, atau HRD).</p>
+            </div>
+            <div id="editModeBanner" class="hidden inline-flex items-center gap-2 px-3 py-1.5 rounded-xl bg-amber-50 border border-amber-200 text-amber-800 text-xs font-semibold">
+              <i data-lucide="pencil" class="w-3.5 h-3.5 text-amber-600"></i>
+              <span>Mengedit Tiket: <b id="editModeTicketLabel" class="font-mono">-</b></span>
+              <button type="button" onclick="resetLeaveForm()" class="ml-1 underline text-amber-900 hover:text-rose-600 font-bold">Batal Edit</button>
+            </div>
+          </div>
+
           <form onsubmit="event.preventDefault(); submitLeaveRequest();" class="grid grid-cols-1 sm:grid-cols-2 gap-4 mt-4">
             <div class="sm:col-span-2">
               <label class="block text-xs font-bold text-slate-700 mb-1.5">Jenis Izin <span class="text-rose-500">*</span></label>
@@ -227,7 +237,7 @@
               <textarea id="reason" rows="3" required class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-sm focus:outline-none focus:border-[#00856F]" placeholder="Jelaskan alasan pengajuan izin..."></textarea>
             </div>
             <div class="sm:col-span-2 flex justify-end gap-2">
-              <button type="button" onclick="resetLeaveForm()" class="px-4 py-2.5 rounded-xl border border-slate-300 text-slate-700 hover:bg-slate-100 text-sm font-semibold transition-colors">Reset</button>
+              <button type="button" id="btnResetLeave" onclick="resetLeaveForm()" class="px-4 py-2.5 rounded-xl border border-slate-300 text-slate-700 hover:bg-slate-100 text-sm font-semibold transition-colors">Reset</button>
               <button type="submit" id="btnSubmitLeave" class="px-5 py-2.5 rounded-xl bg-[#00856F] hover:bg-[#006b58] text-white text-sm font-semibold transition-colors inline-flex items-center gap-2">
                 <i data-lucide="send" class="w-4 h-4"></i> Kirim Pengajuan
               </button>
@@ -239,7 +249,7 @@
           <div class="flex items-center justify-between gap-2 flex-wrap mb-3">
             <div>
               <h3 class="text-sm font-bold text-slate-900">Record Cuti & Izin Saya Terbaru</h3>
-              <p class="text-[11px] text-slate-500">Tetap tersimpan sebagai record pribadi (cuti tahunan, sakit, terlambat, pulang cepat, dinas luar, dll.).</p>
+              <p class="text-[11px] text-slate-500">Pengajuan dengan status <b>Menunggu Persetujuan</b> masih dapat diedit. Jika sudah disetujui/diproses, menu edit otomatis terkunci.</p>
             </div>
             <button type="button" onclick="switchEmployeeTab('history')" class="text-xs font-semibold text-[#00856F] hover:underline">Lihat Semua Riwayat →</button>
           </div>
@@ -252,6 +262,7 @@
                   <th class="py-2 px-2">Tanggal</th>
                   <th class="py-2 px-2">Durasi</th>
                   <th class="py-2 px-2">Status</th>
+                  <th class="py-2 px-2 text-right">Aksi</th>
                 </tr>
               </thead>
               <tbody id="empQuickRecordBody"></tbody>
@@ -308,6 +319,7 @@
                   <th class="py-2 px-2">Tanggal</th>
                   <th class="py-2 px-2">Durasi</th>
                   <th class="py-2 px-2">Status Akhir</th>
+                  <th class="py-2 px-2 text-right">Aksi</th>
                 </tr>
               </thead>
               <tbody id="empHistoryBody"></tbody>
@@ -620,6 +632,7 @@ let activeController = null;
 let isCancelledByUser = false;
 let suggestionIndex = -1;
 let deferredInstallPrompt = null;
+let editingTicketId = null;
 
 function getWebAppUrl() {
   return (localStorage.getItem(STORAGE_URL_KEY) || DEFAULT_WEBAPP_URL || '').trim();
@@ -642,6 +655,20 @@ function formatDateDisplay(raw) {
 function isFinalProcessed(req) {
   const st = String(req?.status || req?.Status || req?.statusHRD || req?.['Status HRD'] || '').toLowerCase();
   return st.includes('setuju') || st.includes('tolak') || st.includes('batal');
+}
+
+function canEditLeaveRequest(req) {
+  const statusAkhir = String(req?.status || req?.Status || '').trim().toLowerCase();
+  if (statusAkhir !== 'menunggu persetujuan') return false;
+
+  const subStatuses = [
+    req?.['Status SV'], req?.statusSV,
+    req?.['Status CSV'], req?.statusCSV,
+    req?.['Status MGA'], req?.statusMGA,
+    req?.['Status HRD'], req?.statusHRD
+  ];
+  const alreadyReviewed = subStatuses.some(v => /disetujui|ditolak|masuk hrd/i.test(String(v || '')));
+  return !alreadyReviewed;
 }
 
 function setFeedback(elId, msg, type = 'info') {
@@ -1026,12 +1053,14 @@ function logout() {
   authToken = '';
   currentUser = null;
   requestsList = [];
+  editingTicketId = null;
   sessionStorage.removeItem(STORAGE_TOKEN_KEY);
   sessionStorage.removeItem(STORAGE_USER_KEY);
   document.getElementById('appScreen')?.classList.add('hidden');
   document.getElementById('loginScreen')?.classList.remove('hidden');
   const passEl = document.getElementById('loginPassword');
   if (passEl) passEl.value = '';
+  resetLeaveForm();
   loadEmployees(false);
 }
 
@@ -1111,7 +1140,65 @@ function calcDuration() {
   out.value = String(Math.floor((d2 - d1) / 86400000) + 1);
 }
 
+function startEditLeaveRequest(ticketId) {
+  const target = String(ticketId || '').trim();
+  const req = requestsList.find(r => String(r.tiket || r['No Tiket'] || '').trim() === target);
+  if (!req) {
+    alert('Data pengajuan tidak ditemukan.');
+    return;
+  }
+  if (!canEditLeaveRequest(req)) {
+    alert('Pengajuan ini sudah disetujui atau diproses atasan sehingga tidak dapat diedit.');
+    return;
+  }
+
+  editingTicketId = target;
+  switchEmployeeTab('form');
+
+  document.getElementById('leaveType').value = req.jenisIzin || req['Jenis Izin'] || '';
+  onLeaveTypeChange();
+
+  document.getElementById('startDate').value = formatDateDisplay(req.tanggalMulai || req['Tgl Mulai']).replace('-', '');
+  const sClean = formatDateDisplay(req.tanggalMulai || req['Tgl Mulai']);
+  const eClean = formatDateDisplay(req.tanggalSelesai || req['Tgl Selesai']);
+  document.getElementById('startDate').value = /^\d{4}-\d{2}-\d{2}$/.test(sClean) ? sClean : '';
+  document.getElementById('endDate').value = /^\d{4}-\d{2}-\d{2}$/.test(eClean) ? eClean : '';
+  calcDuration();
+
+  const jamVal = req.jam || req['Jam'] || '';
+  if (document.getElementById('timeRange')) {
+    document.getElementById('timeRange').value = jamVal;
+  }
+  document.getElementById('reason').value = req.keterangan || req['Alasan'] || '';
+
+  const formCard = document.getElementById('leaveFormCard');
+  if (formCard) {
+    formCard.classList.remove('border-slate-200');
+    formCard.classList.add('border-amber-400', 'ring-2', 'ring-amber-100');
+  }
+  const titleEl = document.getElementById('leaveFormTitle');
+  if (titleEl) titleEl.textContent = 'Edit Pengajuan Izin';
+
+  const bannerEl = document.getElementById('editModeBanner');
+  const ticketLbl = document.getElementById('editModeTicketLabel');
+  if (ticketLbl) ticketLbl.textContent = target;
+  bannerEl?.classList.remove('hidden');
+
+  const btnReset = document.getElementById('btnResetLeave');
+  if (btnReset) btnReset.textContent = 'Batal Edit';
+
+  const btnSubmit = document.getElementById('btnSubmitLeave');
+  if (btnSubmit) {
+    btnSubmit.className = 'px-5 py-2.5 rounded-xl bg-amber-600 hover:bg-amber-700 text-white text-sm font-semibold transition-colors inline-flex items-center gap-2';
+    btnSubmit.innerHTML = '<i data-lucide="save" class="w-4 h-4"></i> Simpan Perubahan';
+  }
+
+  if (typeof lucide !== 'undefined') lucide.createIcons();
+  formCard?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+}
+
 function resetLeaveForm() {
+  editingTicketId = null;
   document.getElementById('leaveType').value = '';
   document.getElementById('startDate').value = '';
   document.getElementById('endDate').value = '';
@@ -1119,13 +1206,35 @@ function resetLeaveForm() {
   document.getElementById('timeRange').value = '';
   document.getElementById('reason').value = '';
   onLeaveTypeChange();
+
+  const formCard = document.getElementById('leaveFormCard');
+  if (formCard) {
+    formCard.classList.remove('border-amber-400', 'ring-2', 'ring-amber-100');
+    formCard.classList.add('border-slate-200');
+  }
+  const titleEl = document.getElementById('leaveFormTitle');
+  if (titleEl) titleEl.textContent = 'Formulir Pengajuan Izin';
+
+  document.getElementById('editModeBanner')?.classList.add('hidden');
+
+  const btnReset = document.getElementById('btnResetLeave');
+  if (btnReset) btnReset.textContent = 'Reset';
+
+  const btnSubmit = document.getElementById('btnSubmitLeave');
+  if (btnSubmit) {
+    btnSubmit.className = 'px-5 py-2.5 rounded-xl bg-[#00856F] hover:bg-[#006b58] text-white text-sm font-semibold transition-colors inline-flex items-center gap-2';
+    btnSubmit.innerHTML = '<i data-lucide="send" class="w-4 h-4"></i> Kirim Pengajuan';
+  }
+  if (typeof lucide !== 'undefined') lucide.createIcons();
 }
 
 async function submitLeaveRequest() {
   const btn = document.getElementById('btnSubmitLeave');
+  const isEdit = Boolean(editingTicketId);
   const payload = {
-    action: 'createRequest',
+    action: isEdit ? 'updateRequest' : 'createRequest',
     token: authToken,
+    ticketId: isEdit ? editingTicketId : undefined,
     jenisIzin: document.getElementById('leaveType')?.value || '',
     tanggalMulai: document.getElementById('startDate')?.value || '',
     tanggalSelesai: document.getElementById('endDate')?.value || '',
@@ -1133,17 +1242,20 @@ async function submitLeaveRequest() {
     jam: document.getElementById('timeRange')?.value || '',
     keterangan: document.getElementById('reason')?.value || ''
   };
-  const oldText = btn ? btn.innerHTML : 'Kirim Pengajuan';
-  if (btn) { btn.disabled = true; btn.textContent = 'Mengirim...'; }
+  const oldHtml = btn ? btn.innerHTML : 'Kirim Pengajuan';
+  if (btn) { btn.disabled = true; btn.textContent = isEdit ? 'Menyimpan...' : 'Mengirim...'; }
   try {
     await postRequest(payload);
-    alert('Pengajuan izin berhasil dikirim.');
+    alert(isEdit ? 'Perubahan pengajuan izin berhasil disimpan.' : 'Pengajuan izin berhasil dikirim.');
     resetLeaveForm();
     await syncAllData(true);
   } catch (err) {
-    alert(err.message || 'Gagal mengirim pengajuan.');
+    alert(err.message || (isEdit ? 'Gagal menyimpan perubahan pengajuan.' : 'Gagal mengirim pengajuan.'));
   } finally {
-    if (btn) { btn.disabled = false; btn.innerHTML = oldText; }
+    if (btn && btn.disabled) {
+      btn.disabled = false;
+      btn.innerHTML = oldHtml;
+    }
     if (typeof lucide !== 'undefined') lucide.createIcons();
   }
 }
@@ -1198,6 +1310,31 @@ function updateHrdCounters() {
   if (sRej) sRej.textContent = String(rej.length);
 }
 
+function renderEditActionButton(req) {
+  const tiket = String(req.tiket || req['No Tiket'] || '').trim();
+  const safeTiket = tiket.replace(/'/g, "\\'");
+  if (canEditLeaveRequest(req)) {
+    return `<button type="button" onclick="startEditLeaveRequest('${safeTiket}')" title="Edit pengajuan yang masih menunggu persetujuan" class="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-amber-50 hover:bg-amber-100 text-amber-700 border border-amber-200 text-xs font-bold transition-colors">
+      <i data-lucide="pencil" class="w-3 h-3"></i> Edit
+    </button>`;
+  }
+  return `<button type="button" disabled title="Tidak dapat diedit karena sudah disetujui atau diproses" class="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-slate-100 text-slate-400 border border-slate-200 text-xs font-semibold cursor-not-allowed">
+    <i data-lucide="lock" class="w-3 h-3"></i> Edit
+  </button>`;
+}
+
+function renderStatusBadge(statusText) {
+  const st = String(statusText || 'Menunggu Persetujuan');
+  const low = st.toLowerCase();
+  if (low.includes('setuju')) {
+    return `<span class="px-2 py-0.5 rounded-full bg-emerald-50 text-emerald-700 border border-emerald-200 text-xs font-bold">${st}</span>`;
+  }
+  if (low.includes('tolak') || low.includes('batal')) {
+    return `<span class="px-2 py-0.5 rounded-full bg-rose-50 text-rose-700 border border-rose-200 text-xs font-bold">${st}</span>`;
+  }
+  return `<span class="px-2 py-0.5 rounded-full bg-amber-50 text-amber-700 border border-amber-200 text-xs font-bold">${st}</span>`;
+}
+
 function renderData() {
   if (!currentUser) return;
   const role = currentUser.activeRole || currentUser.hakAkses || currentUser.role || 'Karyawan';
@@ -1209,12 +1346,13 @@ function renderData() {
   if (quickBody && quickEmpty) {
     const top5 = mine.slice(0, 5);
     quickBody.innerHTML = top5.map(r => `
-      <tr class="border-b border-slate-100">
+      <tr class="border-b border-slate-100 hover:bg-slate-50/70">
         <td class="py-2 px-2 font-mono text-xs">${r.tiket || r['No Tiket'] || '-'}</td>
         <td class="py-2 px-2">${r.jenisIzin || r['Jenis Izin'] || '-'}</td>
-        <td class="py-2 px-2 text-xs">${formatDateDisplay(r.tanggalMulai || r['Tgl Mulai'])} s/d ${formatDateDisplay(r.tanggalSelesai || r['Tgl Selesai'])}</td>
+        <td class="py-2 px-2 text-xs whitespace-nowrap">${formatDateDisplay(r.tanggalMulai || r['Tgl Mulai'])} s/d ${formatDateDisplay(r.tanggalSelesai || r['Tgl Selesai'])}</td>
         <td class="py-2 px-2 text-xs">${r.durasi || r['Durasi (Hari)'] || 0} hr</td>
-        <td class="py-2 px-2 text-xs font-bold">${r.status || r['Status'] || 'Menunggu'}</td>
+        <td class="py-2 px-2 text-xs">${renderStatusBadge(r.status || r['Status'])}</td>
+        <td class="py-2 px-2 text-right whitespace-nowrap">${renderEditActionButton(r)}</td>
       </tr>
     `).join('');
     quickEmpty.classList.toggle('hidden', top5.length > 0);
@@ -1240,12 +1378,13 @@ function renderData() {
   const histEmpty = document.getElementById('empEmpty');
   if (histBody && histEmpty) {
     histBody.innerHTML = filteredMine.map(r => `
-      <tr class="border-b border-slate-100">
+      <tr class="border-b border-slate-100 hover:bg-slate-50/70">
         <td class="py-2 px-2 font-mono text-xs">${r.tiket || r['No Tiket'] || '-'}</td>
         <td class="py-2 px-2">${r.jenisIzin || r['Jenis Izin'] || '-'}</td>
-        <td class="py-2 px-2 text-xs">${formatDateDisplay(r.tanggalMulai || r['Tgl Mulai'])} s/d ${formatDateDisplay(r.tanggalSelesai || r['Tgl Selesai'])}</td>
+        <td class="py-2 px-2 text-xs whitespace-nowrap">${formatDateDisplay(r.tanggalMulai || r['Tgl Mulai'])} s/d ${formatDateDisplay(r.tanggalSelesai || r['Tgl Selesai'])}</td>
         <td class="py-2 px-2 text-xs">${r.durasi || r['Durasi (Hari)'] || 0} hr</td>
-        <td class="py-2 px-2 text-xs font-bold">${r.status || r['Status'] || 'Menunggu'}</td>
+        <td class="py-2 px-2 text-xs">${renderStatusBadge(r.status || r['Status'])}</td>
+        <td class="py-2 px-2 text-right whitespace-nowrap">${renderEditActionButton(r)}</td>
       </tr>
     `).join('');
     histEmpty.classList.toggle('hidden', filteredMine.length > 0);
@@ -1258,6 +1397,7 @@ function renderData() {
       renderHrdLeaveLog();
     }
   }
+  if (typeof lucide !== 'undefined') lucide.createIcons();
 }
 
 function renderApproverTable(role) {
@@ -1276,7 +1416,6 @@ function renderApproverTable(role) {
   const rows = requestsList.filter(r => {
     const st = String(r.status || r['Status'] || '').toLowerCase();
     if (st === 'dibatalkan') return false;
-    // Di daftar persetujuan, sembunyikan yang sudah final agar pindah ke List Sudah Izin
     if (isFinalProcessed(r)) return false;
     if (searchVal && !JSON.stringify(r).toLowerCase().includes(searchVal)) return false;
     return true;
