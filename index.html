@@ -334,7 +334,10 @@
     <section data-role-view="SV" class="space-y-5 hidden">
       <div class="bg-white rounded-2xl border border-slate-200 shadow-sm p-5 sm:p-6">
         <div class="flex items-center justify-between gap-2 flex-wrap mb-3">
-          <h2 class="text-base font-bold text-slate-900">Daftar Persetujuan (SV)</h2>
+          <div>
+            <h2 class="text-base font-bold text-slate-900">Daftar Persetujuan (SV)</h2>
+            <p id="svDeptInfo" class="text-xs text-slate-500">Menampilkan pengajuan karyawan berdasarkan Bagian Anda.</p>
+          </div>
           <div class="flex items-center gap-2">
             <input type="text" oninput="renderData()" class="approver-search-input px-3 py-1.5 rounded-xl border border-slate-200 text-xs focus:outline-none focus:border-[#00856F]" placeholder="Cari nama / tiket / bagian..." />
             <button type="button" onclick="syncAllData(true)" class="text-xs font-semibold text-[#00856F] hover:underline flex items-center gap-1">
@@ -357,7 +360,7 @@
             </thead>
             <tbody id="svTableBody"></tbody>
           </table>
-          <p id="svEmpty" class="hidden text-center text-sm text-slate-400 py-8">Tidak ada pengajuan baru untuk Anda.</p>
+          <p id="svEmpty" class="hidden text-center text-sm text-slate-400 py-8">Tidak ada pengajuan baru untuk bagian Anda.</p>
         </div>
       </div>
     </section>
@@ -1070,14 +1073,23 @@ function enterAppScreen() {
 
   const displayName = currentUser?.nama || currentUser?.name || 'Pengguna';
   const displayRole = currentUser?.activeRole || currentUser?.hakAkses || currentUser?.role || 'Karyawan';
+  const bagian = currentUser?.bagian || currentUser?.department || '';
+  const devisi = currentUser?.devisi || currentUser?.divisiDetail || '';
 
   document.getElementById('userName').textContent = displayName;
   document.getElementById('userRole').textContent = displayRole === 'Admin' ? 'HRD' : displayRole;
   document.getElementById('userAvatar').textContent = displayName.charAt(0).toUpperCase() || 'U';
 
   document.getElementById('fullName').value = displayName;
-  document.getElementById('department').value = [currentUser?.bagian || currentUser?.department, currentUser?.devisi || currentUser?.divisiDetail].filter(Boolean).join(' / ');
+  document.getElementById('department').value = [bagian, devisi && devisi !== bagian ? devisi : ''].filter(Boolean).join(' / ');
   document.getElementById('position').value = currentUser?.jabatan || currentUser?.position || '';
+
+  const svDeptInfo = document.getElementById('svDeptInfo');
+  if (svDeptInfo) {
+    svDeptInfo.textContent = bagian
+      ? `Menampilkan pengajuan karyawan khusus Bagian: ${bagian}`
+      : 'Menampilkan pengajuan karyawan.';
+  }
 
   document.querySelectorAll('[data-role-view]').forEach(sec => {
     sec.classList.toggle('hidden', sec.getAttribute('data-role-view') !== displayRole);
@@ -1158,7 +1170,6 @@ function startEditLeaveRequest(ticketId) {
   document.getElementById('leaveType').value = req.jenisIzin || req['Jenis Izin'] || '';
   onLeaveTypeChange();
 
-  document.getElementById('startDate').value = formatDateDisplay(req.tanggalMulai || req['Tgl Mulai']).replace('-', '');
   const sClean = formatDateDisplay(req.tanggalMulai || req['Tgl Mulai']);
   const eClean = formatDateDisplay(req.tanggalSelesai || req['Tgl Selesai']);
   document.getElementById('startDate').value = /^\d{4}-\d{2}-\d{2}$/.test(sClean) ? sClean : '';
@@ -1429,6 +1440,8 @@ function renderApproverTable(role) {
     const tiket = r.tiket || r['No Tiket'] || '';
     const nama = r.nama || r['Nama Lengkap'] || '-';
     const bagian = r.bagian || r['Bagian'] || '-';
+    const devisi = r.devisi || r['Divisi'] || '';
+    const bagianLabel = devisi && devisi !== bagian ? `${bagian} (${devisi})` : bagian;
     const jenis = r.jenisIzin || r['Jenis Izin'] || '-';
     const tgl = `${formatDateDisplay(r.tanggalMulai || r['Tgl Mulai'])} s/d ${formatDateDisplay(r.tanggalSelesai || r['Tgl Selesai'])}`;
     const status = r.status || r['Status'] || 'Menunggu Persetujuan';
@@ -1436,7 +1449,7 @@ function renderApproverTable(role) {
       <tr class="border-b border-slate-100 hover:bg-slate-50/70">
         <td class="py-2 px-2 font-mono text-xs">${tiket || '-'}</td>
         <td class="py-2 px-2 font-semibold">${nama}</td>
-        <td class="py-2 px-2 text-xs">${bagian}</td>
+        <td class="py-2 px-2 text-xs">${bagianLabel}</td>
         <td class="py-2 px-2 text-xs">${jenis}</td>
         <td class="py-2 px-2 text-xs whitespace-nowrap">${tgl}</td>
         <td class="py-2 px-2 text-xs font-bold text-amber-700">${status}</td>
