@@ -1128,26 +1128,45 @@ function renderData() {
 
 function renderApproverTable(role) {
   const mapIds = {
-    SV: { body: 'svTableBody', empty: 'svEmpty', stage: 'Menunggu SV' },
-    CSV: { body: 'csvTableBody', empty: 'csvEmpty', stage: 'Menunggu CSV' },
-    MGA: { body: 'mgaTableBody', empty: 'mgaEmpty', stage: 'Menunggu MGA' },
-    Admin: { body: 'adminTableBody', empty: 'adminEmpty', stage: 'Menunggu HRD' }
+    SV: { body: 'svTableBody', empty: 'svEmpty' },
+    CSV: { body: 'csvTableBody', empty: 'csvEmpty' },
+    MGA: { body: 'mgaTableBody', empty: 'mgaEmpty' },
+    Admin: { body: 'adminTableBody', empty: 'adminEmpty' }
   };
   const cfg = mapIds[role];
   if (!cfg) return;
 
   const section = document.querySelector(`[data-role-view="${role}"]`);
   const searchVal = String(section?.querySelector('.approver-search-input')?.value || '').trim().toLowerCase();
-  const myBagian = String(currentUser?.bagian || '').trim().toLowerCase();
 
   const rows = requestsList.filter(r => {
-    const st = String(r.status || '');
-    const matchStage = st.toLowerCase().includes(cfg.stage.toLowerCase()) || st.toLowerCase() === 'menunggu';
-    if (!matchStage) return false;
-    if (role === 'SV' && myBagian && String(r.bagian || '').trim().toLowerCase() !== myBagian) return false;
+    const st = String(r.status || '').toLowerCase();
+    // Sembunyikan yang sudah dibatalkan karyawan; tampilkan semua sisanya tanpa filter tahap bertingkat
+    if (st === 'dibatalkan') return false;
     if (searchVal && !JSON.stringify(r).toLowerCase().includes(searchVal)) return false;
     return true;
   });
+
+  const tbody = document.getElementById(cfg.body);
+  const emptyEl = document.getElementById(cfg.empty);
+  if (!tbody || !emptyEl) return;
+
+  tbody.innerHTML = rows.map(r => `
+    <tr class="border-b border-slate-100">
+      <td class="py-2 px-2 font-mono text-xs">${r.tiket || '-'}</td>
+      <td class="py-2 px-2 font-semibold">${r.nama || '-'}</td>
+      <td class="py-2 px-2 text-xs">${r.bagian || '-'}</td>
+      <td class="py-2 px-2 text-xs">${r.jenisIzin || '-'}</td>
+      <td class="py-2 px-2 text-xs">${r.tanggalMulai || '-'} s/d ${r.tanggalSelesai || '-'}</td>
+      <td class="py-2 px-2 text-xs font-bold">${r.status || '-'}</td>
+      <td class="py-2 px-2 text-right space-x-1 whitespace-nowrap">
+        <button type="button" onclick="decideRequest('${r.tiket}', 'APPROVE')" class="px-2.5 py-1 rounded-lg bg-[#00856F] text-white text-xs font-bold">ACC</button>
+        <button type="button" onclick="decideRequest('${r.tiket}', 'REJECT')" class="px-2.5 py-1 rounded-lg bg-rose-50 text-rose-600 border border-rose-200 text-xs font-bold">Tolak</button>
+      </td>
+    </tr>
+  `).join('');
+  emptyEl.classList.toggle('hidden', rows.length > 0);
+}
 
   const tbody = document.getElementById(cfg.body);
   const emptyEl = document.getElementById(cfg.empty);
