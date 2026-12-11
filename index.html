@@ -787,9 +787,25 @@ function formatDateDisplay(raw) {
   return s;
 }
 
+function isApprovedStatus(raw) {
+  const st = String(raw || '').trim().toLowerCase();
+  if (!st || st.includes('menunggu')) return false;
+  return st.includes('disetujui') || st === 'acc';
+}
+
+function isRejectedStatus(raw) {
+  const st = String(raw || '').trim().toLowerCase();
+  return st.includes('ditolak') || st.includes('tolak');
+}
+
+function isCancelledStatus(raw) {
+  const st = String(raw || '').trim().toLowerCase();
+  return st.includes('dibatalkan') || st.includes('batal');
+}
+
 function isFinalProcessed(req) {
-  const st = String(req?.status || req?.Status || '').toLowerCase();
-  return st.includes('setuju') || st.includes('tolak') || st.includes('batal');
+  const st = req?.status || req?.Status || '';
+  return isApprovedStatus(st) || isRejectedStatus(st) || isCancelledStatus(st);
 }
 
 function canEditLeaveRequest(req) {
@@ -1470,11 +1486,11 @@ async function syncAllData(force = false) {
 }
 
 function updateHrdCounters() {
-  const nonCancelled = requestsList.filter(r => String(r.status || r['Status'] || '').toLowerCase() !== 'dibatalkan');
+  const nonCancelled = requestsList.filter(r => !isCancelledStatus(r.status || r['Status']));
   const pending = nonCancelled.filter(r => !isFinalProcessed(r));
   const processed = nonCancelled.filter(r => isFinalProcessed(r));
-  const acc = nonCancelled.filter(r => String(r.status || r['Status'] || '').toLowerCase().includes('setuju'));
-  const rej = nonCancelled.filter(r => String(r.status || r['Status'] || '').toLowerCase().includes('tolak'));
+  const acc = nonCancelled.filter(r => isApprovedStatus(r.status || r['Status']));
+  const rej = nonCancelled.filter(r => isRejectedStatus(r.status || r['Status']));
 
   const pBadge = document.getElementById('hrdPendingBadge');
   const dBadge = document.getElementById('hrdDoneBadge');
@@ -1515,30 +1531,31 @@ function renderStatusBadge(statusText) {
   return `<span class="px-2 py-0.5 rounded-full bg-amber-50 text-amber-700 border border-amber-200 text-xs font-bold">${st}</span>`;
 }
 
-function updateHrdCounters() {
-  const nonCancelled = requestsList.filter(r => !isCancelledStatus(r.status || r['Status']));
-  const pending = nonCancelled.filter(r => !isFinalProcessed(r));
-  const processed = nonCancelled.filter(r => isFinalProcessed(r));
-  const acc = nonCancelled.filter(r => isApprovedStatus(r.status || r['Status']));
-  const rej = nonCancelled.filter(r => isRejectedStatus(r.status || r['Status']));
+function renderData() {
+  if (!currentUser) return;
+  const role = currentUser.activeRole || currentUser.hakAkses || currentUser.role || 'Karyawan';
+  const myName = String(currentUser.nama || currentUser.name || '').trim().toLowerCase();
 
-  const pBadge = document.getElementById('hrdPendingBadge');
-  const dBadge = document.getElementById('hrdDoneBadge');
-  if (pBadge) pBadge.textContent = String(pending.length);
-  if (dBadge) dBadge.textContent = String(processed.length);
-
-  const sTot = document.getElementById('statTotalIzin');
-  const sAcc = document.getElementById('statAccIzin');
-  const sPen = document.getElementById('statPendingIzin');
-  const sRej = document.getElementById('statRejectIzin');
-  if (sTot) sTot.textContent = String(nonCancelled.length);
-  if (sAcc) sAcc.textContent = String(acc.length);
-  if (sPen) sPen.textContent = String(pending.length);
-  if (sRej) sRej.textContent = String(rej.length);
-}
+  const mine = requestsList.filter(r => String(r.nama || r['Nama Lengkap'] || '').trim().toLowerCase() === myName);
+  const quickBody = document.getElementById('empQuickRecordBody');
+  const quickEmpty = document.getElementById('empQuickRecordEmpty');
+  if (quickBody && quickEmpty) {
+    const top5 = mine.slice(0, 5);
+    quickBody.innerHTML = top5.map(r => `
+      <tr class="border-b border-slate-100 hover:bg-slate-50/70">
+        <td class="py-2 px-2 font-mono text-xs">${r.tiket || r['No Tiket'] || '-'}</td>
+        <td class="py-2 px-2">${r.jenisIzin || r['Jenis Izin'] || '-'}</td>
+        <td class="py-2 px-2 text-xs whitespace-nowrap">${formatDateDisplay(r.tanggalMulai || r['Tgl Mulai'])} s/d ${formatDateDisplay(r.tanggalSelesai || r['Tgl Selesai'])}</td>
+        <td class="py-2 px-2 text-xs">${r.durasi || r['Durasi (Hari)'] || 0} hr</td>
+        <td class="py-2 px-2 text-xs">${renderStatusBadge(r.status || r['Status'])}</td>
+        <td class="py-2 px-2 text-right whitespace-nowrap">${renderEditActionButton(r)}</td>
+      </tr>
+    `).join('');
+    quickEmpty.classList.toggle('hidden', top5.length > 0);
+  }
 
   const usedCuti = mine
-    .filter(r => (r.jenisIzin || r['Jenis Izin']) === 'Cuti Tahunan' && String(r.status || r['Status'] || '').toLowerCase().includes('setuju'))
+    .filter(r => (r.jenisIzin || r['Jenis Izin']) === 'Cuti Tahunan' && isApprovedStatus(r.status || r['Status']))
     .reduce((sum, r) => sum + (Number(r.durasi || r['Durasi (Hari)']) || 0), 0);
   const remCuti = Math.max(0, annualLeaveQuota - usedCuti);
   document.getElementById('empQuotaTotal').textContent = `${annualLeaveQuota} Hari`;
@@ -1593,7 +1610,7 @@ function renderApproverTable(role) {
   const searchVal = String(section?.querySelector('.approver-search-input')?.value || '').trim().toLowerCase();
   const doneSearchVal = String(section?.querySelector('.approver-done-search')?.value || '').trim().toLowerCase();
 
-  const nonCancelled = requestsList.filter(r => String(r.status || r['Status'] || '').toLowerCase() !== 'dibatalkan');
+  const nonCancelled = requestsList.filter(r => !isCancelledStatus(r.status || r['Status']));
   const allPending = nonCancelled.filter(r => !isFinalProcessed(r));
   const allDone = nonCancelled.filter(r => isFinalProcessed(r));
 
@@ -1721,7 +1738,7 @@ function renderHrdLeaveBalances() {
     const used = requestsList
       .filter(r => String(r.nama || r['Nama Lengkap'] || '').trim().toLowerCase() === nama.trim().toLowerCase()
         && (r.jenisIzin || r['Jenis Izin']) === 'Cuti Tahunan'
-        && String(r.status || r['Status'] || '').toLowerCase().includes('setuju'))
+        && isApprovedStatus(r.status || r['Status']))
       .reduce((s, r) => s + (Number(r.durasi || r['Durasi (Hari)']) || 0), 0);
     const rem = Math.max(0, annualLeaveQuota - used);
     return `
