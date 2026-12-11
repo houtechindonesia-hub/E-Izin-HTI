@@ -47,7 +47,6 @@
 
     <form onsubmit="event.preventDefault(); manualLogin();" class="space-y-3">
       <div class="grid grid-cols-2 gap-3">
-        <!-- PILIHAN ROLE -->
         <div class="col-span-2">
           <label class="block text-xs font-bold text-slate-700 mb-1.5">Masuk Sebagai (Role)</label>
           <div id="loginRoleSelector" class="grid grid-cols-5 gap-1 bg-slate-100 p-1 rounded-xl border border-slate-200">
@@ -59,11 +58,10 @@
           </div>
           <input type="hidden" id="loginRole" value="Karyawan" />
           <p id="roleFilterHint" class="text-[10px] text-slate-400 mt-1">
-            Atasan mana pun (SV, CSV, MGA) dapat menyetujui izin secara langsung dan otomatis masuk sah ke HRD.
+            Non-berjenjang: SV, CSV, MGA dapat melihat & memproses semua pengajuan sesuai bagiannya, serta melihat daftar karyawan yang sudah izin.
           </p>
         </div>
 
-        <!-- KOLOM NAMA DENGAN AUTOCOMPLETE -->
         <div class="col-span-2 relative" id="nameAutocompleteContainer">
           <label class="block text-xs font-bold text-slate-700 mb-1">Nama Lengkap (Sesuai Sheet)</label>
           <input
@@ -83,7 +81,6 @@
           </div>
         </div>
 
-        <!-- KOLOM PASSWORD + LIHAT PASSWORD -->
         <div class="col-span-2">
           <label class="block text-xs font-bold text-slate-700 mb-1">Password</label>
           <div class="relative">
@@ -330,13 +327,22 @@
       </div>
     </section>
 
-    <!-- ==================== VIEW SV / CSV / MGA / ADMIN ==================== -->
+    <!-- ==================== VIEW SV (NON-BERJENJANG SESUAI BAGIAN) ==================== -->
     <section data-role-view="SV" class="space-y-5 hidden">
-      <div class="bg-white rounded-2xl border border-slate-200 shadow-sm p-5 sm:p-6">
+      <div class="flex items-center gap-2 border-b border-slate-200 flex-wrap">
+        <button type="button" data-leader-tab="SV:pending" onclick="switchLeaderTab('SV', 'pending')" class="leader-tab-SV px-4 py-2.5 text-sm font-semibold border-b-2 border-[#00856F] text-[#00856F]">
+          <i data-lucide="clock" class="w-4 h-4 inline -mt-0.5 mr-1"></i> Perlu Persetujuan <span id="svPendingBadge" class="ml-1 px-1.5 py-0.5 text-[10px] rounded-full bg-amber-100 text-amber-800 font-bold">0</span>
+        </button>
+        <button type="button" data-leader-tab="SV:done" onclick="switchLeaderTab('SV', 'done')" class="leader-tab-SV px-4 py-2.5 text-sm font-semibold border-b-2 border-transparent text-slate-500 hover:text-slate-800">
+          <i data-lucide="check-circle-2" class="w-4 h-4 inline -mt-0.5 mr-1"></i> List Sudah Izin (Bagian Saya) <span id="svDoneBadge" class="ml-1 px-1.5 py-0.5 text-[10px] rounded-full bg-emerald-100 text-emerald-800 font-bold">0</span>
+        </button>
+      </div>
+
+      <div id="svPendingPanel" class="bg-white rounded-2xl border border-slate-200 shadow-sm p-5 sm:p-6">
         <div class="flex items-center justify-between gap-2 flex-wrap mb-3">
           <div>
-            <h2 class="text-base font-bold text-slate-900">Daftar Persetujuan (SV)</h2>
-            <p id="svDeptInfo" class="text-xs text-slate-500">Menampilkan pengajuan karyawan berdasarkan Bagian Anda.</p>
+            <h2 class="text-base font-bold text-slate-900">Antrean Persetujuan (SV)</h2>
+            <p class="leader-dept-info text-xs text-slate-500">Menampilkan pengajuan karyawan berdasarkan Bagian Anda.</p>
           </div>
           <div class="flex items-center gap-2">
             <input type="text" oninput="renderData()" class="approver-search-input px-3 py-1.5 rounded-xl border border-slate-200 text-xs focus:outline-none focus:border-[#00856F]" placeholder="Cari nama / tiket / bagian..." />
@@ -354,21 +360,67 @@
                 <th class="py-2 px-2">Bagian</th>
                 <th class="py-2 px-2">Jenis Izin</th>
                 <th class="py-2 px-2">Tanggal</th>
-                <th class="py-2 px-2">Status</th>
+                <th class="py-2 px-2">Alasan</th>
                 <th class="py-2 px-2 text-right">Aksi</th>
               </tr>
             </thead>
             <tbody id="svTableBody"></tbody>
           </table>
-          <p id="svEmpty" class="hidden text-center text-sm text-slate-400 py-8">Tidak ada pengajuan baru untuk bagian Anda.</p>
+          <p id="svEmpty" class="hidden text-center text-sm text-slate-400 py-8">Tidak ada pengajuan baru yang menunggu persetujuan di bagian Anda.</p>
+        </div>
+      </div>
+
+      <div id="svDonePanel" class="hidden bg-white rounded-2xl border border-slate-200 shadow-sm p-5 sm:p-6">
+        <div class="flex items-center justify-between gap-2 flex-wrap mb-3">
+          <div>
+            <h2 class="text-base font-bold text-slate-900">List Karyawan Sudah Izin (Bagian Anda)</h2>
+            <p class="leader-dept-info text-xs text-slate-500">Semua riwayat izin karyawan di bagian Anda yang sudah diputuskan (terbaru di atas).</p>
+          </div>
+          <div class="flex items-center gap-2">
+            <input type="text" oninput="renderData()" class="approver-done-search px-3 py-1.5 rounded-xl border border-slate-200 text-xs focus:outline-none focus:border-[#00856F]" placeholder="Cari nama / jenis / status..." />
+            <button type="button" onclick="syncAllData(true)" class="text-xs font-semibold text-[#00856F] hover:underline flex items-center gap-1">
+              <i data-lucide="refresh-cw" class="w-3.5 h-3.5"></i> Refresh
+            </button>
+          </div>
+        </div>
+        <div class="overflow-x-auto">
+          <table class="w-full text-sm">
+            <thead>
+              <tr class="text-left text-[11px] uppercase tracking-wide text-slate-500 border-b border-slate-200">
+                <th class="py-2 px-2">Tiket</th>
+                <th class="py-2 px-2">Nama</th>
+                <th class="py-2 px-2">Bagian</th>
+                <th class="py-2 px-2">Jenis Izin</th>
+                <th class="py-2 px-2">Tanggal</th>
+                <th class="py-2 px-2">Durasi</th>
+                <th class="py-2 px-2">Diproses Oleh</th>
+                <th class="py-2 px-2">Status</th>
+              </tr>
+            </thead>
+            <tbody id="svDoneTableBody"></tbody>
+          </table>
+          <p id="svDoneEmpty" class="hidden text-center text-sm text-slate-400 py-8">Belum ada data karyawan yang sudah izin di bagian Anda.</p>
         </div>
       </div>
     </section>
 
+    <!-- ==================== VIEW CSV (NON-BERJENJANG SESUAI BAGIAN) ==================== -->
     <section data-role-view="CSV" class="space-y-5 hidden">
-      <div class="bg-white rounded-2xl border border-slate-200 shadow-sm p-5 sm:p-6">
+      <div class="flex items-center gap-2 border-b border-slate-200 flex-wrap">
+        <button type="button" data-leader-tab="CSV:pending" onclick="switchLeaderTab('CSV', 'pending')" class="leader-tab-CSV px-4 py-2.5 text-sm font-semibold border-b-2 border-[#00856F] text-[#00856F]">
+          <i data-lucide="clock" class="w-4 h-4 inline -mt-0.5 mr-1"></i> Perlu Persetujuan <span id="csvPendingBadge" class="ml-1 px-1.5 py-0.5 text-[10px] rounded-full bg-amber-100 text-amber-800 font-bold">0</span>
+        </button>
+        <button type="button" data-leader-tab="CSV:done" onclick="switchLeaderTab('CSV', 'done')" class="leader-tab-CSV px-4 py-2.5 text-sm font-semibold border-b-2 border-transparent text-slate-500 hover:text-slate-800">
+          <i data-lucide="check-circle-2" class="w-4 h-4 inline -mt-0.5 mr-1"></i> List Sudah Izin (Bagian Saya) <span id="csvDoneBadge" class="ml-1 px-1.5 py-0.5 text-[10px] rounded-full bg-emerald-100 text-emerald-800 font-bold">0</span>
+        </button>
+      </div>
+
+      <div id="csvPendingPanel" class="bg-white rounded-2xl border border-slate-200 shadow-sm p-5 sm:p-6">
         <div class="flex items-center justify-between gap-2 flex-wrap mb-3">
-          <h2 class="text-base font-bold text-slate-900">Daftar Persetujuan (CSV)</h2>
+          <div>
+            <h2 class="text-base font-bold text-slate-900">Antrean Persetujuan (CSV)</h2>
+            <p class="leader-dept-info text-xs text-slate-500">Menampilkan pengajuan karyawan berdasarkan Bagian Anda.</p>
+          </div>
           <div class="flex items-center gap-2">
             <input type="text" oninput="renderData()" class="approver-search-input px-3 py-1.5 rounded-xl border border-slate-200 text-xs focus:outline-none focus:border-[#00856F]" placeholder="Cari nama / tiket / bagian..." />
             <button type="button" onclick="syncAllData(true)" class="text-xs font-semibold text-[#00856F] hover:underline flex items-center gap-1">
@@ -385,21 +437,67 @@
                 <th class="py-2 px-2">Bagian</th>
                 <th class="py-2 px-2">Jenis Izin</th>
                 <th class="py-2 px-2">Tanggal</th>
-                <th class="py-2 px-2">Status</th>
+                <th class="py-2 px-2">Alasan</th>
                 <th class="py-2 px-2 text-right">Aksi</th>
               </tr>
             </thead>
             <tbody id="csvTableBody"></tbody>
           </table>
-          <p id="csvEmpty" class="hidden text-center text-sm text-slate-400 py-8">Tidak ada pengajuan baru untuk Anda.</p>
+          <p id="csvEmpty" class="hidden text-center text-sm text-slate-400 py-8">Tidak ada pengajuan baru yang menunggu persetujuan di bagian Anda.</p>
+        </div>
+      </div>
+
+      <div id="csvDonePanel" class="hidden bg-white rounded-2xl border border-slate-200 shadow-sm p-5 sm:p-6">
+        <div class="flex items-center justify-between gap-2 flex-wrap mb-3">
+          <div>
+            <h2 class="text-base font-bold text-slate-900">List Karyawan Sudah Izin (Bagian Anda)</h2>
+            <p class="leader-dept-info text-xs text-slate-500">Semua riwayat izin karyawan di bagian Anda yang sudah diputuskan (terbaru di atas).</p>
+          </div>
+          <div class="flex items-center gap-2">
+            <input type="text" oninput="renderData()" class="approver-done-search px-3 py-1.5 rounded-xl border border-slate-200 text-xs focus:outline-none focus:border-[#00856F]" placeholder="Cari nama / jenis / status..." />
+            <button type="button" onclick="syncAllData(true)" class="text-xs font-semibold text-[#00856F] hover:underline flex items-center gap-1">
+              <i data-lucide="refresh-cw" class="w-3.5 h-3.5"></i> Refresh
+            </button>
+          </div>
+        </div>
+        <div class="overflow-x-auto">
+          <table class="w-full text-sm">
+            <thead>
+              <tr class="text-left text-[11px] uppercase tracking-wide text-slate-500 border-b border-slate-200">
+                <th class="py-2 px-2">Tiket</th>
+                <th class="py-2 px-2">Nama</th>
+                <th class="py-2 px-2">Bagian</th>
+                <th class="py-2 px-2">Jenis Izin</th>
+                <th class="py-2 px-2">Tanggal</th>
+                <th class="py-2 px-2">Durasi</th>
+                <th class="py-2 px-2">Diproses Oleh</th>
+                <th class="py-2 px-2">Status</th>
+              </tr>
+            </thead>
+            <tbody id="csvDoneTableBody"></tbody>
+          </table>
+          <p id="csvDoneEmpty" class="hidden text-center text-sm text-slate-400 py-8">Belum ada data karyawan yang sudah izin di bagian Anda.</p>
         </div>
       </div>
     </section>
 
+    <!-- ==================== VIEW MGA (NON-BERJENJANG SESUAI BAGIAN) ==================== -->
     <section data-role-view="MGA" class="space-y-5 hidden">
-      <div class="bg-white rounded-2xl border border-slate-200 shadow-sm p-5 sm:p-6">
+      <div class="flex items-center gap-2 border-b border-slate-200 flex-wrap">
+        <button type="button" data-leader-tab="MGA:pending" onclick="switchLeaderTab('MGA', 'pending')" class="leader-tab-MGA px-4 py-2.5 text-sm font-semibold border-b-2 border-[#00856F] text-[#00856F]">
+          <i data-lucide="clock" class="w-4 h-4 inline -mt-0.5 mr-1"></i> Perlu Persetujuan <span id="mgaPendingBadge" class="ml-1 px-1.5 py-0.5 text-[10px] rounded-full bg-amber-100 text-amber-800 font-bold">0</span>
+        </button>
+        <button type="button" data-leader-tab="MGA:done" onclick="switchLeaderTab('MGA', 'done')" class="leader-tab-MGA px-4 py-2.5 text-sm font-semibold border-b-2 border-transparent text-slate-500 hover:text-slate-800">
+          <i data-lucide="check-circle-2" class="w-4 h-4 inline -mt-0.5 mr-1"></i> List Sudah Izin (Bagian Saya) <span id="mgaDoneBadge" class="ml-1 px-1.5 py-0.5 text-[10px] rounded-full bg-emerald-100 text-emerald-800 font-bold">0</span>
+        </button>
+      </div>
+
+      <div id="mgaPendingPanel" class="bg-white rounded-2xl border border-slate-200 shadow-sm p-5 sm:p-6">
         <div class="flex items-center justify-between gap-2 flex-wrap mb-3">
-          <h2 class="text-base font-bold text-slate-900">Daftar Persetujuan (MGA)</h2>
+          <div>
+            <h2 class="text-base font-bold text-slate-900">Antrean Persetujuan (MGA)</h2>
+            <p class="leader-dept-info text-xs text-slate-500">Menampilkan pengajuan karyawan berdasarkan Bagian Anda.</p>
+          </div>
           <div class="flex items-center gap-2">
             <input type="text" oninput="renderData()" class="approver-search-input px-3 py-1.5 rounded-xl border border-slate-200 text-xs focus:outline-none focus:border-[#00856F]" placeholder="Cari nama / tiket / bagian..." />
             <button type="button" onclick="syncAllData(true)" class="text-xs font-semibold text-[#00856F] hover:underline flex items-center gap-1">
@@ -416,31 +514,65 @@
                 <th class="py-2 px-2">Bagian</th>
                 <th class="py-2 px-2">Jenis Izin</th>
                 <th class="py-2 px-2">Tanggal</th>
-                <th class="py-2 px-2">Status</th>
+                <th class="py-2 px-2">Alasan</th>
                 <th class="py-2 px-2 text-right">Aksi</th>
               </tr>
             </thead>
             <tbody id="mgaTableBody"></tbody>
           </table>
-          <p id="mgaEmpty" class="hidden text-center text-sm text-slate-400 py-8">Tidak ada pengajuan baru untuk Anda.</p>
+          <p id="mgaEmpty" class="hidden text-center text-sm text-slate-400 py-8">Tidak ada pengajuan baru yang menunggu persetujuan di bagian Anda.</p>
+        </div>
+      </div>
+
+      <div id="mgaDonePanel" class="hidden bg-white rounded-2xl border border-slate-200 shadow-sm p-5 sm:p-6">
+        <div class="flex items-center justify-between gap-2 flex-wrap mb-3">
+          <div>
+            <h2 class="text-base font-bold text-slate-900">List Karyawan Sudah Izin (Bagian Anda)</h2>
+            <p class="leader-dept-info text-xs text-slate-500">Semua riwayat izin karyawan di bagian Anda yang sudah diputuskan (terbaru di atas).</p>
+          </div>
+          <div class="flex items-center gap-2">
+            <input type="text" oninput="renderData()" class="approver-done-search px-3 py-1.5 rounded-xl border border-slate-200 text-xs focus:outline-none focus:border-[#00856F]" placeholder="Cari nama / jenis / status..." />
+            <button type="button" onclick="syncAllData(true)" class="text-xs font-semibold text-[#00856F] hover:underline flex items-center gap-1">
+              <i data-lucide="refresh-cw" class="w-3.5 h-3.5"></i> Refresh
+            </button>
+          </div>
+        </div>
+        <div class="overflow-x-auto">
+          <table class="w-full text-sm">
+            <thead>
+              <tr class="text-left text-[11px] uppercase tracking-wide text-slate-500 border-b border-slate-200">
+                <th class="py-2 px-2">Tiket</th>
+                <th class="py-2 px-2">Nama</th>
+                <th class="py-2 px-2">Bagian</th>
+                <th class="py-2 px-2">Jenis Izin</th>
+                <th class="py-2 px-2">Tanggal</th>
+                <th class="py-2 px-2">Durasi</th>
+                <th class="py-2 px-2">Diproses Oleh</th>
+                <th class="py-2 px-2">Status</th>
+              </tr>
+            </thead>
+            <tbody id="mgaDoneTableBody"></tbody>
+          </table>
+          <p id="mgaDoneEmpty" class="hidden text-center text-sm text-slate-400 py-8">Belum ada data karyawan yang sudah izin di bagian Anda.</p>
         </div>
       </div>
     </section>
 
+    <!-- ==================== VIEW HRD / ADMIN (SEMUA BAGIAN) ==================== -->
     <section data-role-view="Admin" class="space-y-5 hidden">
       <div class="flex items-center gap-2 border-b border-slate-200 flex-wrap">
         <button type="button" data-hrd-tab="approval" onclick="switchHrdTab('approval')" class="hrd-tab px-4 py-2.5 text-sm font-semibold border-b-2 border-[#00856F] text-[#00856F]">
           <i data-lucide="check-square" class="w-4 h-4 inline -mt-0.5 mr-1"></i> Persetujuan HRD <span id="hrdPendingBadge" class="ml-1 px-1.5 py-0.5 text-[10px] rounded-full bg-amber-100 text-amber-800 font-bold">0</span>
         </button>
         <button type="button" data-hrd-tab="log" onclick="switchHrdTab('log')" class="hrd-tab px-4 py-2.5 text-sm font-semibold border-b-2 border-transparent text-slate-500 hover:text-slate-800">
-          <i data-lucide="clipboard-list" class="w-4 h-4 inline -mt-0.5 mr-1"></i> List Sudah Izin <span id="hrdDoneBadge" class="ml-1 px-1.5 py-0.5 text-[10px] rounded-full bg-emerald-100 text-emerald-800 font-bold">0</span>
+          <i data-lucide="clipboard-list" class="w-4 h-4 inline -mt-0.5 mr-1"></i> List Sudah Izin (Semua Bagian) <span id="hrdDoneBadge" class="ml-1 px-1.5 py-0.5 text-[10px] rounded-full bg-emerald-100 text-emerald-800 font-bold">0</span>
         </button>
         <button type="button" data-hrd-tab="cuti" onclick="switchHrdTab('cuti')" class="hrd-tab px-4 py-2.5 text-sm font-semibold border-b-2 border-transparent text-slate-500 hover:text-slate-800">
           <i data-lucide="calendar-days" class="w-4 h-4 inline -mt-0.5 mr-1"></i> Sisa Cuti & Setting Tahunan
         </button>
       </div>
 
-      <!-- TAB 1: PERSETUJUAN HRD (HANYA YANG PERLU DIPROSES) -->
+      <!-- TAB 1: PERSETUJUAN HRD -->
       <div id="hrdApprovalTab" class="space-y-4">
         <div class="bg-white rounded-2xl border border-slate-200 shadow-sm p-5 sm:p-6">
           <div class="flex items-center justify-between gap-2 flex-wrap mb-3">
@@ -464,7 +596,7 @@
                   <th class="py-2 px-2">Bagian</th>
                   <th class="py-2 px-2">Jenis Izin</th>
                   <th class="py-2 px-2">Tanggal</th>
-                  <th class="py-2 px-2">Status</th>
+                  <th class="py-2 px-2">Alasan</th>
                   <th class="py-2 px-2 text-right">Aksi</th>
                 </tr>
               </thead>
@@ -531,7 +663,7 @@
                   <th class="py-2 px-2">Jenis Izin</th>
                   <th class="py-2 px-2">Tanggal</th>
                   <th class="py-2 px-2">Durasi</th>
-                  <th class="py-2 px-2">Alasan</th>
+                  <th class="py-2 px-2">Diproses Oleh</th>
                   <th class="py-2 px-2">Status</th>
                 </tr>
               </thead>
@@ -656,7 +788,7 @@ function formatDateDisplay(raw) {
 }
 
 function isFinalProcessed(req) {
-  const st = String(req?.status || req?.Status || req?.statusHRD || req?.['Status HRD'] || '').toLowerCase();
+  const st = String(req?.status || req?.Status || '').toLowerCase();
   return st.includes('setuju') || st.includes('tolak') || st.includes('batal');
 }
 
@@ -1100,12 +1232,11 @@ function enterAppScreen() {
   document.getElementById('department').value = [bagian, devisi && devisi !== bagian ? devisi : ''].filter(Boolean).join(' / ');
   document.getElementById('position').value = currentUser?.jabatan || currentUser?.position || '';
 
-  const svDeptInfo = document.getElementById('svDeptInfo');
-  if (svDeptInfo) {
-    svDeptInfo.textContent = bagian
-      ? `Menampilkan pengajuan karyawan khusus Bagian: ${bagian}`
-      : 'Menampilkan pengajuan karyawan.';
-  }
+  document.querySelectorAll('.leader-dept-info').forEach(el => {
+    el.textContent = bagian
+      ? `Menampilkan data karyawan khusus Bagian: ${bagian}`
+      : 'Menampilkan data karyawan sesuai bagian Anda.';
+  });
 
   document.querySelectorAll('[data-role-view]').forEach(sec => {
     sec.classList.toggle('hidden', sec.getAttribute('data-role-view') !== displayRole);
@@ -1123,6 +1254,19 @@ function switchEmployeeTab(tab) {
       ? 'emp-tab px-4 py-2.5 text-sm font-semibold border-b-2 border-[#00856F] text-[#00856F]'
       : 'emp-tab px-4 py-2.5 text-sm font-semibold border-b-2 border-transparent text-slate-500 hover:text-slate-800';
   });
+}
+
+function switchLeaderTab(role, tab) {
+  const prefix = role.toLowerCase();
+  document.getElementById(`${prefix}PendingPanel`)?.classList.toggle('hidden', tab !== 'pending');
+  document.getElementById(`${prefix}DonePanel`)?.classList.toggle('hidden', tab !== 'done');
+  document.querySelectorAll(`.leader-tab-${role}`).forEach(b => {
+    const active = b.getAttribute('data-leader-tab') === `${role}:${tab}`;
+    b.className = active
+      ? `leader-tab-${role} px-4 py-2.5 text-sm font-semibold border-b-2 border-[#00856F] text-[#00856F]`
+      : `leader-tab-${role} px-4 py-2.5 text-sm font-semibold border-b-2 border-transparent text-slate-500 hover:text-slate-800`;
+  });
+  if (typeof lucide !== 'undefined') lucide.createIcons();
 }
 
 function switchHrdTab(tab) {
@@ -1439,9 +1583,9 @@ function renderData() {
 
 function renderApproverTable(role) {
   const mapIds = {
-    SV: { body: 'svTableBody', empty: 'svEmpty' },
-    CSV: { body: 'csvTableBody', empty: 'csvEmpty' },
-    MGA: { body: 'mgaTableBody', empty: 'mgaEmpty' },
+    SV: { body: 'svTableBody', empty: 'svEmpty', doneBody: 'svDoneTableBody', doneEmpty: 'svDoneEmpty', pBadge: 'svPendingBadge', dBadge: 'svDoneBadge' },
+    CSV: { body: 'csvTableBody', empty: 'csvEmpty', doneBody: 'csvDoneTableBody', doneEmpty: 'csvDoneEmpty', pBadge: 'csvPendingBadge', dBadge: 'csvDoneBadge' },
+    MGA: { body: 'mgaTableBody', empty: 'mgaEmpty', doneBody: 'mgaDoneTableBody', doneEmpty: 'mgaDoneEmpty', pBadge: 'mgaPendingBadge', dBadge: 'mgaDoneBadge' },
     Admin: { body: 'adminTableBody', empty: 'adminEmpty' }
   };
   const cfg = mapIds[role];
@@ -1449,44 +1593,75 @@ function renderApproverTable(role) {
 
   const section = document.querySelector(`[data-role-view="${role}"]`);
   const searchVal = String(section?.querySelector('.approver-search-input')?.value || '').trim().toLowerCase();
+  const doneSearchVal = String(section?.querySelector('.approver-done-search')?.value || '').trim().toLowerCase();
 
-  const rows = requestsList.filter(r => {
-    const st = String(r.status || r['Status'] || '').toLowerCase();
-    if (st === 'dibatalkan') return false;
-    if (isFinalProcessed(r)) return false;
-    if (searchVal && !JSON.stringify(r).toLowerCase().includes(searchVal)) return false;
-    return true;
-  });
+  const nonCancelled = requestsList.filter(r => String(r.status || r['Status'] || '').toLowerCase() !== 'dibatalkan');
+  const allPending = nonCancelled.filter(r => !isFinalProcessed(r));
+  const allDone = nonCancelled.filter(r => isFinalProcessed(r));
 
+  if (cfg.pBadge) document.getElementById(cfg.pBadge).textContent = String(allPending.length);
+  if (cfg.dBadge) document.getElementById(cfg.dBadge).textContent = String(allDone.length);
+
+  const pendingRows = allPending.filter(r => !searchVal || JSON.stringify(r).toLowerCase().includes(searchVal));
   const tbody = document.getElementById(cfg.body);
   const emptyEl = document.getElementById(cfg.empty);
-  if (!tbody || !emptyEl) return;
+  if (tbody && emptyEl) {
+    tbody.innerHTML = pendingRows.map(r => {
+      const tiket = r.tiket || r['No Tiket'] || '';
+      const nama = r.nama || r['Nama Lengkap'] || '-';
+      const bagian = r.bagian || r['Bagian'] || '-';
+      const devisi = r.devisi || r['Divisi'] || '';
+      const bagianLabel = devisi && devisi !== bagian ? `${bagian} (${devisi})` : bagian;
+      const jenis = r.jenisIzin || r['Jenis Izin'] || '-';
+      const tgl = `${formatDateDisplay(r.tanggalMulai || r['Tgl Mulai'])} s/d ${formatDateDisplay(r.tanggalSelesai || r['Tgl Selesai'])}`;
+      const alasan = r.keterangan || r['Alasan'] || '-';
+      return `
+        <tr class="border-b border-slate-100 hover:bg-slate-50/70">
+          <td class="py-2 px-2 font-mono text-xs">${tiket || '-'}</td>
+          <td class="py-2 px-2 font-semibold">${nama}</td>
+          <td class="py-2 px-2 text-xs">${bagianLabel}</td>
+          <td class="py-2 px-2 text-xs">${jenis}</td>
+          <td class="py-2 px-2 text-xs whitespace-nowrap">${tgl}</td>
+          <td class="py-2 px-2 text-xs max-w-xs truncate" title="${alasan.replace(/"/g, '&quot;')}">${alasan}</td>
+          <td class="py-2 px-2 text-right space-x-1 whitespace-nowrap">
+            <button type="button" onclick="decideRequest('${tiket}', 'APPROVE')" class="px-2.5 py-1 rounded-lg bg-[#00856F] hover:bg-[#006b58] text-white text-xs font-bold">ACC</button>
+            <button type="button" onclick="decideRequest('${tiket}', 'REJECT')" class="px-2.5 py-1 rounded-lg bg-rose-50 hover:bg-rose-100 text-rose-600 border border-rose-200 text-xs font-bold">Tolak</button>
+          </td>
+        </tr>
+      `;
+    }).join('');
+    emptyEl.classList.toggle('hidden', pendingRows.length > 0);
+  }
 
-  tbody.innerHTML = rows.map(r => {
-    const tiket = r.tiket || r['No Tiket'] || '';
-    const nama = r.nama || r['Nama Lengkap'] || '-';
-    const bagian = r.bagian || r['Bagian'] || '-';
-    const devisi = r.devisi || r['Divisi'] || '';
-    const bagianLabel = devisi && devisi !== bagian ? `${bagian} (${devisi})` : bagian;
-    const jenis = r.jenisIzin || r['Jenis Izin'] || '-';
-    const tgl = `${formatDateDisplay(r.tanggalMulai || r['Tgl Mulai'])} s/d ${formatDateDisplay(r.tanggalSelesai || r['Tgl Selesai'])}`;
-    const status = r.status || r['Status'] || 'Menunggu Persetujuan';
-    return `
-      <tr class="border-b border-slate-100 hover:bg-slate-50/70">
-        <td class="py-2 px-2 font-mono text-xs">${tiket || '-'}</td>
-        <td class="py-2 px-2 font-semibold">${nama}</td>
-        <td class="py-2 px-2 text-xs">${bagianLabel}</td>
-        <td class="py-2 px-2 text-xs">${jenis}</td>
-        <td class="py-2 px-2 text-xs whitespace-nowrap">${tgl}</td>
-        <td class="py-2 px-2 text-xs font-bold text-amber-700">${status}</td>
-        <td class="py-2 px-2 text-right space-x-1 whitespace-nowrap">
-          <button type="button" onclick="decideRequest('${tiket}', 'APPROVE')" class="px-2.5 py-1 rounded-lg bg-[#00856F] hover:bg-[#006b58] text-white text-xs font-bold">ACC</button>
-          <button type="button" onclick="decideRequest('${tiket}', 'REJECT')" class="px-2.5 py-1 rounded-lg bg-rose-50 hover:bg-rose-100 text-rose-600 border border-rose-200 text-xs font-bold">Tolak</button>
-        </td>
-      </tr>
-    `;
-  }).join('');
-  emptyEl.classList.toggle('hidden', rows.length > 0);
+  if (cfg.doneBody && cfg.doneEmpty) {
+    const doneRows = allDone.filter(r => !doneSearchVal || JSON.stringify(r).toLowerCase().includes(doneSearchVal));
+    const dBody = document.getElementById(cfg.doneBody);
+    const dEmpty = document.getElementById(cfg.doneEmpty);
+    dBody.innerHTML = doneRows.map(r => {
+      const tiket = r.tiket || r['No Tiket'] || '-';
+      const nama = r.nama || r['Nama Lengkap'] || '-';
+      const bagian = r.bagian || r['Bagian'] || '-';
+      const devisi = r.devisi || r['Divisi'] || '';
+      const bagianLabel = devisi && devisi !== bagian ? `${bagian} (${devisi})` : bagian;
+      const jenis = r.jenisIzin || r['Jenis Izin'] || '-';
+      const tgl = `${formatDateDisplay(r.tanggalMulai || r['Tgl Mulai'])} s/d ${formatDateDisplay(r.tanggalSelesai || r['Tgl Selesai'])}`;
+      const durasi = r.durasi || r['Durasi (Hari)'] || 0;
+      const proc = r.diprosesOleh || r['Diproses Oleh'] || '-';
+      return `
+        <tr class="border-b border-slate-100 hover:bg-slate-50/70">
+          <td class="py-2 px-2 font-mono text-xs">${tiket}</td>
+          <td class="py-2 px-2 font-semibold">${nama}</td>
+          <td class="py-2 px-2 text-xs">${bagianLabel}</td>
+          <td class="py-2 px-2 text-xs">${jenis}</td>
+          <td class="py-2 px-2 text-xs whitespace-nowrap">${tgl}</td>
+          <td class="py-2 px-2 text-xs">${durasi} hr</td>
+          <td class="py-2 px-2 text-xs text-slate-600">${proc}</td>
+          <td class="py-2 px-2 text-xs">${renderStatusBadge(r.status || r['Status'])}</td>
+        </tr>
+      `;
+    }).join('');
+    dEmpty.classList.toggle('hidden', doneRows.length > 0);
+  }
 }
 
 async function decideRequest(tiket, decision) {
@@ -1533,7 +1708,7 @@ function renderHrdLeaveLog() {
         <td class="py-2 px-2 text-xs">${r.jenisIzin || r['Jenis Izin'] || '-'}</td>
         <td class="py-2 px-2 text-xs whitespace-nowrap">${formatDateDisplay(r.tanggalMulai || r['Tgl Mulai'])} s/d ${formatDateDisplay(r.tanggalSelesai || r['Tgl Selesai'])}</td>
         <td class="py-2 px-2 text-xs">${r.durasi || r['Durasi (Hari)'] || 0} hr</td>
-        <td class="py-2 px-2 text-xs max-w-xs truncate" title="${(r.keterangan || r['Alasan'] || '').replace(/"/g, '&quot;')}">${r.keterangan || r['Alasan'] || '-'}</td>
+        <td class="py-2 px-2 text-xs text-slate-600">${r.diprosesOleh || r['Diproses Oleh'] || '-'}</td>
         <td class="py-2 px-2 text-xs"><span class="px-2 py-0.5 rounded-full border font-bold ${badgeClass}">${stText}</span></td>
       </tr>
     `;
@@ -1578,7 +1753,7 @@ async function saveAnnualLeaveQuota() {
 }
 
 function downloadHrdLogCsv() {
-  const headers = ['Tiket', 'Nama', 'Bagian', 'Devisi', 'Jenis Izin', 'Tanggal Mulai', 'Tanggal Selesai', 'Durasi', 'Status', 'Keterangan'];
+  const headers = ['Tiket', 'Nama', 'Bagian', 'Devisi', 'Jenis Izin', 'Tanggal Mulai', 'Tanggal Selesai', 'Durasi', 'Diproses Oleh', 'Status', 'Keterangan'];
   const lines = [headers.join(',')];
   requestsList.forEach(r => {
     const vals = [
@@ -1590,6 +1765,7 @@ function downloadHrdLogCsv() {
       formatDateDisplay(r.tanggalMulai || r['Tgl Mulai']),
       formatDateDisplay(r.tanggalSelesai || r['Tgl Selesai']),
       r.durasi || r['Durasi (Hari)'],
+      r.diprosesOleh || r['Diproses Oleh'],
       r.status || r['Status'],
       r.keterangan || r['Alasan']
     ].map(v => `"${String(v || '').replace(/"/g, '""')}"`);
