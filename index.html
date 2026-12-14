@@ -1599,6 +1599,26 @@ function renderData() {
   if (typeof lucide !== 'undefined') lucide.createIcons();
 }
 
+function getRoleApprovalStatus(record, role) {
+  const fields = {
+    SV: ['statusSV', 'Status SV'],
+    CSV: ['statusCSV', 'Status CSV'],
+    MGA: ['statusMGA', 'Status MGA']
+  }[role];
+  if (!fields) return '';
+  return String(record?.[fields[0]] || record?.[fields[1]] || '').trim();
+}
+
+function isRoleApprovalComplete(record, role) {
+  const status = getRoleApprovalStatus(record, role).toLowerCase();
+  return status.includes('disetujui') || status === 'acc';
+}
+
+function isRoleAlreadyProcessed(record, role) {
+  const status = getRoleApprovalStatus(record, role).toLowerCase();
+  return status.includes('disetujui') || status.includes('ditolak') || status === 'acc' || status === 'tolak';
+}
+
 function renderApproverTable(role) {
   const mapIds = {
     SV: { body: 'svTableBody', empty: 'svEmpty', doneBody: 'svDoneTableBody', doneEmpty: 'svDoneEmpty', pBadge: 'svPendingBadge', dBadge: 'svDoneBadge' },
@@ -1614,8 +1634,16 @@ function renderApproverTable(role) {
   const doneSearchVal = String(section?.querySelector('.approver-done-search')?.value || '').trim().toLowerCase();
 
   const nonCancelled = requestsList.filter(r => !isCancelledStatus(r.status || r['Status']));
-  const allPending = nonCancelled.filter(r => !isFinalProcessed(r));
-  const allDone = nonCancelled.filter(r => isFinalProcessed(r));
+
+  // SV, CSV, dan MGA memiliki antrean masing-masing. Begitu salah satu
+  // atasan menyetujui, data berpindah ke daftar selesai milik peran itu,
+  // tanpa menunggu keputusan akhir HRD. Daftar HRD tetap memakai status akhir.
+  const allPending = role === 'Admin'
+    ? nonCancelled.filter(r => !isFinalProcessed(r))
+    : nonCancelled.filter(r => !isFinalProcessed(r) && !isRoleAlreadyProcessed(r, role));
+  const allDone = role === 'Admin'
+    ? nonCancelled.filter(r => isFinalProcessed(r))
+    : nonCancelled.filter(r => isRoleApprovalComplete(r, role));
 
   if (cfg.pBadge) document.getElementById(cfg.pBadge).textContent = String(allPending.length);
   if (cfg.dBadge) document.getElementById(cfg.dBadge).textContent = String(allDone.length);
@@ -1664,7 +1692,12 @@ function renderApproverTable(role) {
       const jenis = r.jenisIzin || r['Jenis Izin'] || '-';
       const tgl = `${formatDateDisplay(r.tanggalMulai || r['Tgl Mulai'])} s/d ${formatDateDisplay(r.tanggalSelesai || r['Tgl Selesai'])}`;
       const durasi = r.durasi || r['Durasi (Hari)'] || 0;
-      const proc = r.diprosesOleh || r['Diproses Oleh'] || '-';
+      const proc = role === 'Admin'
+        ? (r.diprosesOleh || r['Diproses Oleh'] || '-')
+        : role;
+      const displayedStatus = role === 'Admin'
+        ? (r.status || r['Status'] || '-')
+        : (getRoleApprovalStatus(r, role) || 'Disetujui');
       return `
         <tr class="border-b border-slate-100 hover:bg-slate-50/70">
           <td class="py-2 px-2 font-mono text-xs">${tiket}</td>
@@ -1674,7 +1707,7 @@ function renderApproverTable(role) {
           <td class="py-2 px-2 text-xs whitespace-nowrap">${tgl}</td>
           <td class="py-2 px-2 text-xs">${durasi} hr</td>
           <td class="py-2 px-2 text-xs text-slate-600">${proc}</td>
-          <td class="py-2 px-2 text-xs">${renderStatusBadge(r.status || r['Status'])}</td>
+          <td class="py-2 px-2 text-xs">${renderStatusBadge(displayedStatus)}</td>
         </tr>
       `;
     }).join('');
