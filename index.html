@@ -1604,19 +1604,25 @@ function getRoleApprovalStatus(record, role) {
     SV: ['statusSV', 'Status SV'],
     CSV: ['statusCSV', 'Status CSV'],
     MGA: ['statusMGA', 'Status MGA']
-  }[role];
-  if (!fields) return '';
-  return String(record?.[fields[0]] || record?.[fields[1]] || '').trim();
+  }[String(role || '').trim().toUpperCase()];
+  if (!fields || !record) return '';
+  for (const key of fields) {
+    const value = record[key];
+    if (value !== undefined && value !== null && String(value).trim() !== '') {
+      return String(value).trim();
+    }
+  }
+  return '';
 }
 
 function isRoleApprovalComplete(record, role) {
   const status = getRoleApprovalStatus(record, role).toLowerCase();
-  return status.includes('disetujui') || status === 'acc';
+  return status === 'acc' || status === 'disetujui' || status.startsWith('disetujui ');
 }
 
 function isRoleAlreadyProcessed(record, role) {
   const status = getRoleApprovalStatus(record, role).toLowerCase();
-  return status.includes('disetujui') || status.includes('ditolak') || status === 'acc' || status === 'tolak';
+  return isRoleApprovalComplete(record, role) || status.includes('ditolak') || status === 'tolak';
 }
 
 function renderApproverTable(role) {
@@ -1720,7 +1726,7 @@ async function decideRequest(tiket, decision) {
     // Backend e-Izin HTI memproses persetujuan atasan melalui action updateRequest.
     // Status disimpan terpisah agar data langsung berpindah ke List Sudah Izin
     // milik SV, CSV, atau MGA yang melakukan ACC.
-    const role = String(currentUser?.role || '').trim().toUpperCase();
+    const role = String(currentUser?.activeRole || currentUser?.hakAkses || currentUser?.role || '').trim().toUpperCase();
     if (!['SV', 'CSV', 'MGA'].includes(role)) {
       throw new Error('Akun ini tidak memiliki hak untuk memproses persetujuan atasan.');
     }
@@ -1742,7 +1748,11 @@ async function decideRequest(tiket, decision) {
     };
     payload['status' + role] = statusValue;
 
-    await postRequest(payload);
+    const result = await postRequest(payload);
+    if (!result || result.ok === false) {
+      throw new Error((result && result.error) || 'Status persetujuan tidak berhasil disimpan.');
+    }
+    // Ambil ulang data dari spreadsheet setelah server mengonfirmasi penyimpanan.
     await syncAllData(true);
   } catch (err) {
     alert(err.message || 'Gagal memproses persetujuan.');
