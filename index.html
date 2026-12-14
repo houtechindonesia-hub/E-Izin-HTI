@@ -1266,6 +1266,8 @@ function enterAppScreen() {
       : 'Menampilkan data cuti karyawan sesuai bagian Anda.';
   });
 
+  document.getElementById('btnHeaderSpreadsheet')?.classList.toggle('hidden', displayRole !== 'Admin');
+
   document.querySelectorAll('[data-role-view]').forEach(sec => {
     sec.classList.toggle('hidden', sec.getAttribute('data-role-view') !== displayRole);
   });
