@@ -6,6 +6,9 @@
 <title>e-Izin HTI — Sistem Perizinan Karyawan</title>
 <meta name="theme-color" content="#00856F" />
 <meta name="description" content="Aplikasi pengajuan cuti dan izin karyawan Hou-Tech Indonesia." />
+<meta name="apple-mobile-web-app-capable" content="yes" />
+<meta name="apple-mobile-web-app-status-bar-style" content="default" />
+<meta name="apple-mobile-web-app-title" content="e-Izin HTI" />
 <link rel="manifest" href="./manifest.webmanifest" />
 <link rel="apple-touch-icon" href="./icon-192.png" />
 <link rel="icon" type="image/png" href="./icon-192.png" />
@@ -1791,6 +1794,25 @@ function downloadHrdLogCsv() {
   a.click();
 }
 
+// ==================== PWA: INSTALASI ANDROID, IPHONE, WINDOWS ====================
+function isEizinIOSDevice() {
+  return /iphone|ipad|ipod/i.test(navigator.userAgent) ||
+    (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+}
+
+function isEizinStandalone() {
+  return window.matchMedia('(display-mode: standalone)').matches ||
+    navigator.standalone === true;
+}
+
+function showEizinInstallButton() {
+  if (isEizinStandalone()) return;
+  // iPhone/iPad tidak menyediakan beforeinstallprompt; instalasi dilakukan dari menu Bagikan Safari.
+  if (isEizinIOSDevice()) {
+    document.getElementById('installAppBtn')?.classList.remove('hidden');
+  }
+}
+
 window.addEventListener('beforeinstallprompt', (e) => {
   e.preventDefault();
   deferredInstallPrompt = e;
@@ -1798,12 +1820,44 @@ window.addEventListener('beforeinstallprompt', (e) => {
 });
 
 async function installEizinApp() {
-  if (!deferredInstallPrompt) return;
-  deferredInstallPrompt.prompt();
-  await deferredInstallPrompt.userChoice;
+  if (isEizinStandalone()) return;
+
+  if (deferredInstallPrompt) {
+    deferredInstallPrompt.prompt();
+    try {
+      await deferredInstallPrompt.userChoice;
+    } catch (err) {
+      console.warn('Pilihan instalasi tidak dapat dibaca:', err);
+    }
+    deferredInstallPrompt = null;
+    document.getElementById('installAppBtn')?.classList.add('hidden');
+    return;
+  }
+
+  if (isEizinIOSDevice()) {
+    alert('Untuk memasang e-Izin HTI di iPhone:\n\n1. Buka alamat e-Izin HTI melalui Safari.\n2. Tekan tombol Bagikan (kotak dengan panah ke atas).\n3. Pilih Tambahkan ke Layar Utama (Add to Home Screen).\n4. Tekan Tambah (Add).');
+    return;
+  }
+
+  alert('Jika tombol instal tidak muncul, buka menu browser lalu pilih Instal aplikasi atau Tambahkan ke layar utama.');
+}
+
+window.addEventListener('appinstalled', () => {
   deferredInstallPrompt = null;
   document.getElementById('installAppBtn')?.classList.add('hidden');
+});
+
+// Daftarkan Service Worker dari folder GitHub Pages proyek ini (tanpa mengubah sistem login).
+if ('serviceWorker' in navigator) {
+  window.addEventListener('load', () => {
+    navigator.serviceWorker.register('./sw.js', { scope: './' })
+      .then(() => console.info('e-Izin HTI: Service Worker aktif.'))
+      .catch((err) => console.error('e-Izin HTI: Service Worker gagal didaftarkan:', err));
+  });
 }
+
+// Tampilkan petunjuk instalasi iPhone meskipun Safari tidak mengirim beforeinstallprompt.
+window.addEventListener('DOMContentLoaded', showEizinInstallButton);
 
 (function init() {
   if (typeof lucide !== 'undefined') lucide.createIcons();
