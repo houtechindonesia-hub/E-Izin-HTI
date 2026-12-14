@@ -1676,8 +1676,8 @@ function renderApproverTable(role) {
           <td class="py-2 px-2 text-xs whitespace-nowrap">${tgl}</td>
           <td class="py-2 px-2 text-xs max-w-xs truncate" title="${alasan.replace(/"/g, '&quot;')}">${alasan}</td>
           <td class="py-2 px-2 text-right space-x-1 whitespace-nowrap">
-            <button type="button" onclick="decideRequest('${tiket}', 'APPROVE')" class="px-2.5 py-1 rounded-lg bg-[#00856F] hover:bg-[#006b58] text-white text-xs font-bold">ACC</button>
-            <button type="button" onclick="decideRequest('${tiket}', 'REJECT')" class="px-2.5 py-1 rounded-lg bg-rose-50 hover:bg-rose-100 text-rose-600 border border-rose-200 text-xs font-bold">Tolak</button>
+            <button type="button" onclick="decideRequest('${tiket}', 'APPROVE', this)" class="px-2.5 py-1 rounded-lg bg-[#00856F] hover:bg-[#006b58] text-white text-xs font-bold transition-colors">ACC</button>
+            <button type="button" onclick="decideRequest('${tiket}', 'REJECT', this)" class="px-2.5 py-1 rounded-lg bg-rose-50 hover:bg-rose-100 text-rose-600 border border-rose-200 text-xs font-bold transition-colors">Tolak</button>
           </td>
         </tr>
       `;
@@ -1721,7 +1721,32 @@ function renderApproverTable(role) {
   }
 }
 
-async function decideRequest(tiket, decision) {
+async function decideRequest(tiket, decision, btnElement) {
+  // 1. Ubah tampilan tombol menjadi abu-abu dan nonaktifkan (Disable)
+  let originalClass = '';
+  let originalText = '';
+  
+  if (btnElement) {
+    originalClass = btnElement.className;
+    originalText = btnElement.textContent;
+    
+    // Mengubah warna menjadi abu-abu (disabled state)
+    btnElement.disabled = true;
+    btnElement.className = 'px-2.5 py-1 rounded-lg bg-slate-200 text-slate-400 border border-slate-300 text-xs font-bold cursor-not-allowed';
+    btnElement.textContent = 'Memproses...';
+    
+    // Opsional: Nonaktifkan tombol pasangannya (misal klik ACC, tombol Tolak juga ikut disabled)
+    const parentTd = btnElement.parentElement;
+    if (parentTd) {
+      parentTd.querySelectorAll('button').forEach(btn => {
+        if (btn !== btnElement) {
+          btn.disabled = true;
+          btn.classList.add('opacity-50', 'cursor-not-allowed');
+        }
+      });
+    }
+  }
+
   try {
     // Backend e-Izin HTI memproses persetujuan atasan melalui action updateRequest.
     // Status disimpan terpisah agar data langsung berpindah ke List Sudah Izin
@@ -1755,6 +1780,20 @@ async function decideRequest(tiket, decision) {
     // Ambil ulang data dari spreadsheet setelah server mengonfirmasi penyimpanan.
     await syncAllData(true);
   } catch (err) {
+    // 2. JIKA GAGAL, Kembalikan tombol ke warna dan teks semula
+    if (btnElement) {
+      btnElement.disabled = false;
+      btnElement.className = originalClass;
+      btnElement.textContent = originalText;
+      
+      const parentTd = btnElement.parentElement;
+      if (parentTd) {
+        parentTd.querySelectorAll('button').forEach(btn => {
+          btn.disabled = false;
+          btn.classList.remove('opacity-50', 'cursor-not-allowed');
+        });
+      }
+    }
     alert(err.message || 'Gagal memproses persetujuan.');
   }
 }
