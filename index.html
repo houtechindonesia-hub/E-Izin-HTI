@@ -2044,34 +2044,58 @@ async function saveAnnualLeaveQuota() {
 
 function downloadHrdLogExcel() {
   const rows = getFilteredHrdLogRows();
-  const escapeHtml = (v) => String(v ?? '')
-    .replace(/&/g, '&amp;')
-    .replace(/</g, '&lt;')
-    .replace(/>/g, '&gt;')
-    .replace(/"/g, '&quot;');
+  const sep = ';';
+  const headers = [
+    'No',
+    'Kategori Tiket',
+    'No Tiket',
+    'Nama Lengkap',
+    'Bagian / Devisi',
+    'Jenis Cuti',
+    'Tanggal Mulai',
+    'Tanggal Selesai',
+    'Durasi (Hari)',
+    'Diproses Oleh',
+    'Status',
+    'Alasan / Keterangan'
+  ];
 
-  const tableRowsHtml = rows.map((r, idx) => {
+  const lines = [headers.map(h => `"${h}"`).join(sep)];
+
+  rows.forEach((r, idx) => {
     const bagianGabung = [r.bagian || r['Bagian'], r.devisi || r['Divisi']].filter(Boolean).join(' / ') || '-';
-    const tglMulai = formatDateDisplay(r.tanggalMulai || r['Tgl Mulai']);
-    const tglSelesai = formatDateDisplay(r.tanggalSelesai || r['Tgl Selesai']);
-    const jenisTiket = isNewLeaveTicket(r) ? 'BARU' : 'LAMA';
-    return `
-      <tr>
-        <td style="text-align:center;">${idx + 1}</td>
-        <td style="text-align:center;">${jenisTiket}</td>
-        <td>${escapeHtml(r.tiket || r['No Tiket'] || '-')}</td>
-        <td>${escapeHtml(r.nama || r['Nama Lengkap'] || '-')}</td>
-        <td>${escapeHtml(bagianGabung)}</td>
-        <td>${escapeHtml(r.jenisIzin || r['Jenis Izin'] || '-')}</td>
-        <td>${escapeHtml(tglMulai)}</td>
-        <td>${escapeHtml(tglSelesai)}</td>
-        <td style="text-align:center;">${escapeHtml(r.durasi || r['Durasi (Hari)'] || 0)}</td>
-        <td>${escapeHtml(r.diprosesOleh || r['Diproses Oleh'] || '-')}</td>
-        <td>${escapeHtml(r.status || r['Status'] || '-')}</td>
-        <td>${escapeHtml(r.keterangan || r['Alasan'] || '-')}</td>
-      </tr>
-    `;
-  }).join('');
+    const vals = [
+      idx + 1,
+      isNewLeaveTicket(r) ? 'BARU' : 'LAMA',
+      r.tiket || r['No Tiket'] || '-',
+      r.nama || r['Nama Lengkap'] || '-',
+      bagianGabung,
+      r.jenisIzin || r['Jenis Izin'] || '-',
+      formatDateDisplay(r.tanggalMulai || r['Tgl Mulai']),
+      formatDateDisplay(r.tanggalSelesai || r['Tgl Selesai']),
+      r.durasi || r['Durasi (Hari)'] || 0,
+      r.diprosesOleh || r['Diproses Oleh'] || '-',
+      r.status || r['Status'] || '-',
+      r.keterangan || r['Alasan'] || '-'
+    ].map(v => `"${String(v ?? '').replace(/"/g, '""')}"`);
+    lines.push(vals.join(sep));
+  });
+
+  const blob = new Blob(['\ufeff' + lines.join('\r\n')], { type: 'text/csv;charset=utf-8;' });
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement('a');
+  const stamp = new Date().toISOString().slice(0, 10);
+  a.href = url;
+  a.download = `rekap_cuti_hti_${stamp}.csv`;
+  document.body.appendChild(a);
+  a.click();
+  document.body.removeChild(a);
+  setTimeout(() => URL.revokeObjectURL(url), 1000);
+}
+
+function downloadHrdLogCsv() {
+  downloadHrdLogExcel();
+}
 
   const summaryMap = {};
   rows.forEach(r => {
