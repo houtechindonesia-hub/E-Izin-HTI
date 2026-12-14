@@ -1825,7 +1825,50 @@ async function saveAnnualLeaveQuota() {
     alert(err.message || 'Gagal menyimpan pengaturan.');
   }
 }
+function playLeaveNotificationSound() {
+  if (typeof window === 'undefined' || !('speechSynthesis' in window)) return;
 
+  try {
+    window.speechSynthesis.cancel();
+    const utter = new SpeechSynthesisUtterance('E Izin HTI masuk');
+    utter.lang = 'id-ID';
+    utter.rate = 1.0;
+    utter.pitch = 1.05;
+    utter.volume = 1.0;
+
+    const voices = window.speechSynthesis.getVoices ? window.speechSynthesis.getVoices() : [];
+    const indoVoice = voices.find(v => /id(-|_|$)/i.test(v.lang || ''));
+    if (indoVoice) {
+      utter.voice = indoVoice;
+    }
+
+    window.speechSynthesis.speak(utter);
+  } catch (_) {}
+}
+
+function showLeavePopup(newItems) {
+  const banner = document.getElementById('leavePopupBanner');
+  const textEl = document.getElementById('leavePopupText');
+  if (!banner || !textEl || !newItems.length) return;
+
+  if (newItems.length === 1) {
+    const item = newItems[0];
+    const nama = item.nama || item['Nama Lengkap'] || 'Karyawan';
+    const jenis = item.jenisIzin || item['Jenis Izin'] || 'Cuti';
+    const durasi = item.durasi || item['Durasi (Hari)'] || 0;
+    const bagian = item.bagian || item['Bagian'] || '';
+    textEl.innerHTML = `<b>${nama}</b>${bagian ? ` (${bagian})` : ''} mengajukan <b>${jenis}</b> selama <b>${durasi} hari</b>.`;
+  } else {
+    textEl.innerHTML = `Ada <b>${newItems.length} pengajuan cuti baru</b> yang menunggu persetujuan Anda.`;
+  }
+
+  banner.classList.remove('hidden');
+  playLeaveNotificationSound();
+  if (navigator.vibrate) {
+    try { navigator.vibrate([120, 60, 120]); } catch (_) {}
+  }
+  if (typeof lucide !== 'undefined') lucide.createIcons();
+}
 function downloadHrdLogCsv() {
   const headers = ['Tiket', 'Nama', 'Bagian', 'Devisi', 'Jenis Cuti', 'Tanggal Mulai', 'Tanggal Selesai', 'Durasi', 'Diproses Oleh', 'Status', 'Keterangan'];
   const lines = [headers.join(',')];
